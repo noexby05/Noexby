@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="NOEXBY - PCs armadas, componentes y tecnología. Respeto, responsabilidad y confianza.">
+<title>NOEXBY | PCs, Gaming y Tecnología</title>
+<style>
+:root{--bg:#070b12;--panel:#0e1520;--panel2:#111b29;--line:#203044;--text:#f4f7fb;--muted:#a7b3c4;--blue:#4db7ff;--blue2:#1678c9;--green:#52e0a0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+a{color:inherit;text-decoration:none}
+.container{width:min(1120px,92%);margin:auto}
+header{position:sticky;top:0;z-index:20;background:rgba(7,11,18,.88);backdrop-filter:blur(14px);border-bottom:1px solid #172334}
+nav{height:68px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:1000;font-size:25px;letter-spacing:-1px}
+.brand span{color:var(--blue)}
+.navlinks{display:flex;gap:24px;color:#c7d1de;font-size:14px}
+.navlinks a:hover{color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 19px;border-radius:11px;font-weight:800;border:1px solid var(--line);transition:.2s}
+.btn.primary{background:#fff;color:#07101a;border-color:#fff}
+.btn:hover{transform:translateY(-2px)}
+.hero{min-height:650px;display:grid;place-items:center;text-align:center;position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;width:600px;height:600px;background:#0877d5;filter:blur(170px);opacity:.16;border-radius:50%;top:-220px}
+.hero>*{position:relative}
+.badge{display:inline-block;border:1px solid #245274;background:#0b1d2e;color:#75c9ff;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:800;margin-bottom:20px}
+.logo{font-size:clamp(58px,12vw,120px);line-height:.9;font-weight:1000;letter-spacing:-7px}
+.logo span{color:var(--blue)}
+.hero h1{font-size:clamp(22px,4vw,38px);margin:22px 0 12px}
+.hero p{max-width:700px;margin:auto;color:var(--muted);font-size:17px}
+.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:28px}
+section{padding:78px 0}
+.section-title{text-align:center;font-size:36px;margin-bottom:12px}
+.section-sub{text-align:center;color:var(--muted);max-width:680px;margin:0 auto 38px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.card{background:linear-gradient(145deg,var(--panel),#0b111a);border:1px solid var(--line);border-radius:18px;padding:23px}
+.card h3{margin:10px 0 6px}
+.card p{color:var(--muted);font-size:14px}
+.icon{font-size:30px}
+.values{grid-template-columns:repeat(3,1fr)}
+.value{text-align:center;padding:30px 22px}
+.value .icon{font-size:36px}
+.value h3{color:var(--blue);margin:12px 0 7px}
+.products{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.product{overflow:hidden;padding:0}
+.pc-art{height:220px;background:radial-gradient(circle at 50% 45%,#193b59 0,#0d1825 45%,#090e16 75%);display:grid;place-items:center;border-bottom:1px solid var(--line)}
+.pc-art svg{width:90%;height:90%}
+.product-body{padding:22px}
+.specs{display:grid;gap:7px;margin:14px 0;color:#cbd5e1;font-size:14px}
+.specs div{border-bottom:1px solid #182536;padding-bottom:6px}
+.price{font-size:22px;font-weight:900;color:#fff;margin:12px 0}
+.note{font-size:12px;color:#8291a4}
+.about{display:grid;grid-template-columns:1.1fr .9fr;gap:25px;align-items:stretch}
+.about .card{padding:32px}
+.list{display:grid;gap:10px;margin-top:20px;color:#c9d4e2}
+.list b{color:#fff}
+.cta{background:linear-gradient(135deg,#0e2840,#0b121c);border:1px solid #245274;border-radius:24px;padding:50px;text-align:center}
+.cta p{color:var(--muted);margin:10px auto 22px;max-width:650px}
+footer{border-top:1px solid #172334;padding:35px 0;color:#7f8b9d;text-align:center;font-size:13px}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,1fr)}.products{grid-template-columns:1fr 1fr}.about{grid-template-columns:1fr}.navlinks{display:none}}
+@media(max-width:560px){section{padding:58px 0}.cards,.values,.products{grid-template-columns:1fr}.logo{letter-spacing:-4px}.cta{padding:30px 20px}.hero{min-height:580px}}
+</style>
+</head>
+<body>
+
+<header>
+<nav class="container">
+  <a class="brand" href="#">NOEX<span>BY</span></a>
+  <div class="navlinks">
+    <a href="#pcs">PCs</a><a href="#componentes">Componentes</a><a href="#nosotros">Nosotros</a><a href="#valores">Valores</a>
+  </div>
+  <a class="btn primary" href="#contacto">Cotizar</a>
+</nav>
+</header>
+
+<main>
+<section class="hero">
+<div class="container">
+  <div class="badge">TECNOLOGÍA • GAMING • PCs ARMADAS</div>
+  <div class="logo">NOEX<span>BY</span></div>
+  <h1>Tu próximo PC empieza aquí.</h1>
+  <p>Vendemos PCs armadas, componentes y periféricos pensando en rendimiento, confianza y una atención responsable. Queremos construir una marca que crezca contigo.</p>
+  <div class="actions">
+    <a class="btn primary" href="#pcs">Ver PCs armadas</a>
+    <a class="btn" href="#nosotros">Conoce NOEXBY</a>
+  </div>
+</div>
+</section>
+
+<section id="pcs">
+<div class="container">
+  <h2 class="section-title">PCs armadas</h2>
+  <p class="section-sub">Ejemplos de configuraciones que podemos ofrecer. Los precios y disponibilidad se actualizan según stock.</p>
+  <div class="products">
+
+    <article class="card product">
+      <div class="pc-art">
+        <svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg" aria-label="PC gaming blanca">
+          <rect x="130" y="18" width="160" height="184" rx="15" fill="#dce6ef"/>
+          <rect x="143" y="31" width="134" height="158" rx="10" fill="#0b121b"/>
+          <rect x="157" y="45" width="106" height="80" rx="7" fill="#12283a"/>
+          <circle cx="183" cy="155" r="16" fill="none" stroke="#4db7ff" stroke-width="6"/>
+          <circle cx="218" cy="155" r="16" fill="none" stroke="#52e0a0" stroke-width="6"/>
+          <circle cx="253" cy="155" r="16" fill="none" stroke="#9b7cff" stroke-width="6"/>
+          <path d="M168 82h78M178 70h58" stroke="#4db7ff" stroke-width="5" opacity=".7"/>
+        </svg>
+      </div>
+      <div class="product-body">
+        <h3>NOEXBY START</h3>
+        <div class="specs">
+          <div>⚙️ Ryzen 5 5600G</div><div>🧠 RAM 16 GB</div><div>💾 SSD 500 GB</div><div>🔌 Fuente + case 3 fans</div>
+        </div>
+        <div class="price">Consultar</div><div class="note">Ideal para estudio, trabajo y gaming competitivo.</div>
+      </div>
+    </article>
+
+    <article class="card product">
+      <div class="pc-art">
+        <svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg" aria-label="PC gaming con tarjeta gráfica">
+          <rect x="108" y="12" width="205" height="196" rx="18" fill="#151d28" stroke="#40536a" stroke-width="3"/>
+          <rect x="123" y="27" width="175" height="165" rx="11" fill="#070d15"/>
+          <rect x="139" y="43" width="143" height="65" rx="8" fill="#102c43"/>
+          <path d="M151 78h119" stroke="#4db7ff" stroke-width="5"/>
+          <circle cx="165" cy="151" r="22" fill="none" stroke="#4db7ff" stroke-width="6"/>
+          <circle cx="211" cy="151" r="22" fill="none" stroke="#4db7ff" stroke-width="6"/>
+          <circle cx="257" cy="151" r="22" fill="none" stroke="#4db7ff" stroke-width="6"/>
+          <rect x="20" y="82" width="82" height="56" rx="8" fill="#252f3b" stroke="#4db7ff" stroke-width="3"/>
+          <text x="61" y="116" fill="#fff" font-size="15" text-anchor="middle" font-weight="700">GPU</text>
+        </svg>
+      </div>
+      <div class="product-body">
+        <h3>NOEXBY RX 5700 XT</h3>
+        <div class="specs">
+          <div>🎮 Radeon RX 5700 XT</div><div>🧠 RAM según configuración</div><div>💾 SSD/NVMe según stock</div><div>⚡ Fuente adecuada para el equipo</div>
+        </div>
+        <div class="price">Consultar</div><div class="note">Pensada para gaming a 1080p y altas tasas de FPS.</div>
+      </div>
+    </article>
+
+    <article class="card product">
+      <div class="pc-art">
+        <svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg" aria-label="PC gaming premium">
+          <rect x="90" y="10" width="240" height="200" rx="20" fill="#101721" stroke="#33485f" stroke-width="4"/>
+          <rect x="108" y="28" width="204" height="164" rx="12" fill="#07101a"/>
+          <rect x="125" y="45" width="170" height="58" rx="8" fill="#172d43"/>
+          <path d="M140 75h140" stroke="#9b7cff" stroke-width="6"/>
+          <circle cx="151" cy="150" r="24" fill="none" stroke="#52e0a0" stroke-width="6"/>
+          <circle cx="210" cy="150" r="24" fill="none" stroke="#4db7ff" stroke-width="6"/>
+          <circle cx="269" cy="150" r="24" fill="none" stroke="#ff78b5" stroke-width="6"/>
+        </svg>
+      </div>
+      <div class="product-body">
+        <h3>NOEXBY PERFORMANCE</h3>
+        <div class="specs">
+          <div>🚀 Configuración de alto rendimiento</div><div>🎮 GPU dedicada</div><div>🧠 RAM DDR4/DDR5 según plataforma</div><div>💾 NVMe de alta velocidad</div>
+        </div>
+        <div class="price">A medida</div><div class="note">Armada según presupuesto, juegos y necesidades del cliente.</div>
+      </div>
+    </article>
+  </div>
+</div>
+</section>
+
+<section id="componentes">
+<div class="container">
+  <h2 class="section-title">También tenemos componentes</h2>
+  <p class="section-sub">Encuentra lo necesario para mejorar o construir tu PC.</p>
+  <div class="cards">
+    <div class="card"><div class="icon">🎮</div><h3>Tarjetas gráficas</h3><p>GPUs nuevas y usadas, revisadas y probadas antes de entregar.</p></div>
+    <div class="card"><div class="icon">🧠</div><h3>Memoria RAM</h3><p>DDR4 y DDR5 para diferentes plataformas y presupuestos.</p></div>
+    <div class="card"><div class="icon">💾</div><h3>SSD / NVMe</h3><p>Almacenamiento rápido para sistemas, juegos y trabajo.</p></div>
+    <div class="card"><div class="icon">⚡</div><h3>Fuentes y cases</h3><p>Opciones para completar tu setup con seguridad y buena ventilación.</p></div>
+  </div>
+</div>
+</section>
+
+<section id="nosotros">
+<div class="container">
+  <h2 class="section-title">Sobre NOEXBY</h2>
+  <div class="about">
+    <div class="card">
+      <h3>Una marca que recién comienza, pero con una visión grande.</h3>
+      <p style="color:var(--muted);margin-top:12px">NOEXBY nace con la idea de acercar la tecnología a más personas de una forma clara, honesta y responsable. Queremos que comprar una PC o un componente sea una experiencia de confianza, no una apuesta.</p>
+      <div class="list">
+        <div>✓ <b>Información clara:</b> explicamos qué estás comprando.</div>
+        <div>✓ <b>Equipos probados:</b> revisamos los productos antes de entregar cuando corresponde.</div>
+        <div>✓ <b>Atención cercana:</b> buscamos ayudarte incluso después de la venta.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>¿Qué queremos construir?</h3>
+      <p style="color:var(--muted);margin-top:12px">Una comunidad alrededor del hardware, gaming y creación de contenido. NOEXBY también puede ser un canal donde compartimos pruebas, consejos, armados y experiencias reales.</p>
+      <div class="badge" style="margin-top:22px;margin-bottom:0">PCs • HARDWARE • GAMING • CONTENIDO</div>
+    </div>
+  </div>
+</div>
+</section>
+
+<section id="valores">
+<div class="container">
+  <h2 class="section-title">Nuestros valores</h2>
+  <p class="section-sub">Tres principios que queremos llevar a cada venta y a cada contenido.</p>
+  <div class="cards values">
+    <div class="card value"><div class="icon">🤝</div><h3>Respeto</h3><p>Tratamos a cada cliente con educación, transparencia y consideración, sin importar su presupuesto o experiencia.</p></div>
+    <div class="card value"><div class="icon">🛡️</div><h3>Responsabilidad</h3><p>Cuidamos lo que vendemos, damos información real y asumimos nuestro compromiso con cada operación.</p></div>
+    <div class="card value"><div class="icon">💙</div><h3>Confianza</h3><p>Queremos que vuelvas porque recibiste una buena experiencia, no porque te prometimos algo imposible.</p></div>
+  </div>
+</div>
+</section>
+
+<section id="contacto">
+<div class="container">
+  <div class="cta">
+    <h2>¿Buscas una PC?</h2>
+    <p>Cuéntanos tu presupuesto, los juegos o programas que usas y te ayudamos a encontrar una configuración adecuada.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://wa.me/" target="_blank">WhatsApp</a>
+      <a class="btn" href="#">Instagram / TikTok</a>
+    </div>
+    <p class="note" style="margin-top:18px">Reemplaza estos botones con tus enlaces cuando tengas tus redes oficiales.</p>
+  </div>
+</div>
+</section>
+</main>
+
+<footer>
+  <div class="container">
+    <strong>NOEXBY</strong> — PCs, componentes y tecnología<br>
+    © 2026 NOEXBY. Todos los derechos reservados.
+  </div>
+</footer>
+</body>
+</html>
