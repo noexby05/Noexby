@@ -22,24 +22,15 @@ const controls = Object.fromEntries(inputs.map(node => [node.dataset.part, node]
 const partNames = Object.fromEntries(inputs.map(node => [
   node.dataset.part, node.closest("label").firstChild.textContent.trim()
 ]));
-const selectOptions = new Map(inputs.filter(node => node.tagName === "SELECT")
-  .map(node => [node, [...node.options].map(option => option.value)]));
 
-// Cada modelo conserva su propio pedido. La ficha es la fuente de los valores iniciales.
-const orders = products.map(card => {
-  const parts = Object.fromEntries([...card.querySelectorAll("[data-spec]")].map(row =>
-    [row.dataset.spec, row.querySelector("dd").textContent.trim()]));
-  return {
-    card, id: card.dataset.model, name: card.querySelector("h3").textContent.trim(),
-    photo: card.querySelector("img"), use: card.querySelector(".tag").textContent.trim(), parts
-  };
-});
-orders.push({
-  id: "custom", name: "PC a medida", use: "Necesito orientación",
-  parts: {cpu: "Por definir", ram: "Por definir", disk: "Por definir", gpu: "Por definir"}
-});
-const orderedParts = ["cpu", "board", "ram", "disk", "gpu", "psu", "case"];
-const currentOrder = () => orders.find(order => order.id === model.value);
+// Los modelos de vitrina permanecen fijos. Cada borrador parte de una copia.
+const orders = products.map(card => ({
+  card, id: card.dataset.model, name: card.querySelector("h3").textContent.trim(),
+  photo: card.querySelector("img"), use: card.querySelector(".tag").textContent.trim(),
+  parts: Object.freeze(Object.fromEntries([...card.querySelectorAll("[data-spec]")].map(row =>
+    [row.dataset.spec, row.querySelector("dd").textContent.trim()])))
+}));
+const orderedParts = ["platform", "cpu", "board", "ram", "speed", "disk", "condition", "gpu", "psu", "case", "cooler"];
 const specEntries = order => orderedParts.filter(key => order.parts[key])
   .map(key => [partNames[key], order.parts[key]]);
 
@@ -49,7 +40,7 @@ function compose(order) {
     : " para " + order.use.toLowerCase();
   return [
     "Hola Jeremy, quiero cotizar una PC" + purpose + ".",
-    "Modelo: " + order.name,
+    (order.custom ? "Configuración: " : "Modelo: ") + order.name,
     "",
     "Componentes solicitados",
     ...specEntries(order).map(([label, value]) => "• " + label + ": " + value),
@@ -60,19 +51,11 @@ function compose(order) {
   ].join("\n");
 }
 
-function refreshCard(order) {
-  if (!order.card) return;
-  const card = order.card;
-  card.querySelector(".consult").href = whatsapp + "?text=" + encodeURIComponent(compose(order));
-  card.querySelector(".tag span").textContent = order.use;
-  const symbol = order.use === "Gaming" ? "#game" :
-    ["Alto rendimiento", "Edición de video", "Streaming"].includes(order.use) ? "#bolt" : "#study";
-  card.querySelector(".tag use").setAttribute("href", symbol);
-  for (const row of card.querySelectorAll("[data-spec]")) {
-    const key = row.dataset.spec;
-    row.hidden = !order.parts[key];
-    row.querySelector("dd").textContent = order.parts[key] || "";
-  }
+for (const order of orders) {
+  model.add(new Option(order.name, order.id));
+  const link = order.card.querySelector(".consult");
+  link.href = whatsapp + "?text=" + encodeURIComponent(compose(order));
+  link.setAttribute("aria-label", "Cotizar por WhatsApp " + order.name);
 }
 
 function quotePreview(order) {
@@ -81,8 +64,7 @@ function quotePreview(order) {
   advisor.href = whatsapp + "?text=" + encodeURIComponent(message);
   if (viewingQuote) direct.href = advisor.href;
   const image = document.getElementById("selected-image");
-  image.hidden = !order.photo;
-  if (order.photo && image.src !== order.photo.src) image.src = order.photo.src;
+  if (image.src !== order.photo.src) image.src = order.photo.src;
   document.getElementById("selected-use").textContent = order.use;
   document.getElementById("selected-name").textContent = order.name;
   const rows = specEntries(order).map(([label, value]) => {
@@ -103,84 +85,240 @@ function quotePreview(order) {
   extra.textContent = "Detalles: " + order.notes;
 }
 
-// Las PC Start usan gráficos integrados. En la RX se conserva la gráfica del modelo.
-function adjustOptions() {
-  const requiresGPU = value => / (5600|5700X)$/.test(value);
-  const integrated = controls.gpu.value === "Radeon integrados";
-  for (const option of controls.cpu.options) {
-    option.disabled = integrated && requiresGPU(option.value);
-  }
-  const needsCard = requiresGPU(controls.cpu.value);
-  for (const option of controls.gpu.options) {
-    option.disabled = needsCard && option.value === "Radeon integrados";
-  }
+// Catálogo público de opciones, sin precios ni datos de compra.
+const intel1700 = {
+  cpus: ["Core i5-12400F", "Core i3-12100F", "Core i3-13100F", "Core i5-13400F", "Core i5-14400F"],
+  boards: ["H610M", "B660M", "B760M"]
+};
+const platforms = {
+  "Ryzen AM4": {
+    memory: "DDR4",
+    cpus: ["Ryzen 5 5600G", "Ryzen 5 4600G", "Ryzen 5 PRO 4650G", "Ryzen 5 5600GT", "Ryzen 7 5700G",
+      "Ryzen 3 3100", "Ryzen 5 3600", "Ryzen 5 4500", "Ryzen 5 5500", "Ryzen 5 5600", "Ryzen 5 5600X", "Ryzen 7 5700X"],
+    boards: ["A520M", "B450M", "B550M", "A320M"]
+  },
+  "Ryzen AM5": {
+    memory: "DDR5",
+    cpus: ["Ryzen 5 8600G", "Ryzen 5 8500G", "Ryzen 7 8700G", "Ryzen 5 7500F", "Ryzen 5 8400F",
+      "Ryzen 5 7600", "Ryzen 5 7600X", "Ryzen 7 7700", "Ryzen 7 7700X"],
+    boards: ["A620M", "B650M"]
+  },
+  "Intel LGA 1200": {
+    memory: "DDR4",
+    cpus: ["Core i5-10400F", "Core i3-10100F", "Core i5-11400F"],
+    boards: ["H510M", "B560M", "H410M", "B460M"]
+  },
+  "Intel LGA 1700 DDR4": {...intel1700, memory: "DDR4"},
+  "Intel LGA 1700 DDR5": {...intel1700, memory: "DDR5"}
+};
+const speeds = {DDR4: [2400, 2666, 3000, 3200], DDR5: [4800, 5600]};
+const graphics = {
+  "NVIDIA GeForce GTX": [
+    "GTX 750 Ti 4 GB", "GTX 970 4 GB", "GTX 980 4 GB", "GTX 1050 2 GB", "GTX 1050 Ti 4 GB",
+    "GTX 1060 6 GB", "GTX 1070 8 GB", "GTX 1080 8 GB", "GTX 1650 4 GB", "GTX 1650 Super 4 GB",
+    "GTX 1660 6 GB", "GTX 1660 Super 6 GB", "GTX 1660 Ti 6 GB"
+  ],
+  "NVIDIA GeForce RTX": [
+    "RTX 2060 6 GB", "RTX 2060 Super 8 GB", "RTX 2070 8 GB", "RTX 3050 6 GB", "RTX 3050 8 GB",
+    "RTX 3060 12 GB", "RTX 3060 Ti 8 GB", "RTX 3070 8 GB", "RTX 3070 Ti 8 GB", "RTX 4060 8 GB",
+    "RTX 4060 Ti 8 GB", "RTX 4070 12 GB", "RTX 5060 8 GB", "RTX 5060 Ti 8 GB", "RTX 5060 Ti 16 GB"
+  ],
+  "AMD Radeon": [
+    "RX 570 4 GB", "RX 570 8 GB", "RX 580 2048SP 8 GB", "RX 5500 XT 4 GB", "RX 5500 XT 8 GB",
+    "RX 5600 XT 6 GB", "RX 5700 XT 8 GB", "RX 6600 8 GB", "RX 6600 XT 8 GB", "RX 6650 XT 8 GB",
+    "RX 6700 10 GB", "RX 6700 XT 12 GB", "RX 6750 XT 12 GB", "RX 7600 8 GB", "RX 7600 XT 16 GB",
+    "RX 7700 XT 12 GB", "RX 9060 XT 8 GB", "RX 9060 XT 16 GB"
+  ]
+};
+
+const integrated = "Radeon integrados";
+const dedicated = "Dedicada por elegir";
+const hasGraphics = cpu => /G(T)?$| 7[67]00X?$/.test(cpu);
+function supportsBoard(cpu, board) {
+  if (board === "A320M") return / 3[16]00$/.test(cpu);
+  if (board === "H410M" || board === "B460M") return cpu.startsWith("Core i") && cpu.includes("-10");
+  return true;
 }
 
-function chooseOrder(order) {
-  model.value = order.id;
-  usage.value = order.use;
-  budget.value = order.amount || "";
-  notes.value = order.notes || "";
-  for (const input of inputs) {
-    const key = input.dataset.part;
-    const value = order.parts[key] || "";
-    if (selectOptions.has(input)) {
-      const values = new Set([order.defaults.parts[key], ...selectOptions.get(input)]);
-      if (key === "gpu" && order.id === "performance") values.delete("Radeon integrados");
-      input.replaceChildren(...[...values].filter(Boolean).map(v => new Option(v, v)));
-      input.disabled = key === "gpu" && ["start","rx"].includes(order.id);
-    }
-    input.value = value;
-  }
-  document.getElementById("extras").open = Boolean(order.parts.psu || order.parts.board ||
-    order.parts.case !== order.defaults.parts.case);
-  adjustOptions();
-  refreshCard(order);
-  quotePreview(order);
+function options(select, items, preferred, alternative = items[0]) {
+  select.replaceChildren(...items.map(item => new Option(item || "Por recomendar", item)));
+  select.value = items.includes(preferred) ? preferred : alternative;
+}
+options(controls.platform, Object.keys(platforms));
+for (const [brand, cards] of Object.entries(graphics)) {
+  const group = document.createElement("optgroup");
+  group.label = brand;
+  group.append(...cards.map(card => new Option(card, card)));
+  controls.gpu.append(group);
+}
+const internalGPU = new Option(integrated, integrated);
+controls.gpu.prepend(internalGPU, new Option(dedicated, dedicated));
+
+const psuOptions = [...controls.psu.options].map(option => option.value);
+function syncPower(requested) {
+  const bundled = controls.case.value.endsWith("con fuente");
+  options(controls.psu, bundled ? ["Incluida en el case"] : psuOptions, requested);
+  controls.psu.disabled = bundled;
 }
 
+// Al cambiar de plataforma se conserva la capacidad, nunca la generación anterior.
+function syncPlatform(parts) {
+  const key = controls.platform.value;
+  const {cpus, boards, memory} = platforms[key];
+  options(controls.cpu, cpus, parts.cpu);
+  const cpu = controls.cpu.value;
+  options(controls.board, boards.filter(board => supportsBoard(cpu, board)), parts.board);
+  const capacities = ["8 GB", "16 GB", "16 GB (2×8)", "32 GB", "32 GB (2×16)", "64 GB"];
+  const previous = (parts.ram || "").replace(/ DDR[45]$/, "");
+  if (controls.ram.dataset.generation !== memory) {
+    controls.ram.dataset.generation = memory;
+    controls.ram.classList.toggle("ddr5", memory === "DDR5");
+  }
+  options(controls.ram, capacities.map(item => item + " " + memory), previous + " " + memory, "16 GB " + memory);
+  options(controls.speed, ["", ...speeds[memory].map(rate => rate + " MT/s")], parts.speed);
+  const canUseInternal = hasGraphics(cpu);
+  if (!canUseInternal) internalGPU.remove();
+  else if (!internalGPU.parentNode) controls.gpu.prepend(internalGPU);
+  controls.gpu.value = parts.gpu || "";
+  if (!controls.gpu.value) controls.gpu.value = canUseInternal ? integrated : dedicated;
+  const note = document.getElementById("compatibility");
+  note.textContent = key.replace(/ DDR[45]$/, "") + " · Memoria " + memory +
+    (canUseInternal ? "." : ". Este procesador necesita una gráfica dedicada.");
+}
+
+const presets = new Map(orders.map(order => [order.id, order]));
+const drafts = new Map();
+const readParts = () => Object.fromEntries(inputs.map(el => [el.dataset.part, el.value]));
 function recordOrder() {
-  const order = currentOrder();
-  adjustOptions();
-  order.use = usage.value;
-  order.amount = budget.validity.valid ? budget.value : "";
-  order.notes = notes.value.trim();
-  for (const input of inputs) order.parts[input.dataset.part] = input.value.trim();
-  refreshCard(order);
-  quotePreview(order);
+  const base = presets.get(model.value);
+  const draft = {
+    custom: true, use: usage.value, parts: readParts(),
+    name: base ? "PC a medida · Base " + base.name : "PC a medida",
+    photo: base?.photo || orders[usage.value === "Gaming" ? 1 : ["Alto rendimiento", "Edición de video", "Streaming"].includes(usage.value) ? 2 : 0].photo,
+    notes: notes.value.trim(), amount: budget.validity.valid ? budget.value : ""
+  };
+  drafts.set(model.value, draft);
+  quotePreview(draft);
+}
+function loadDraft() {
+  clearSearch();
+  const saved = drafts.get(model.value);
+  const base = presets.get(model.value);
+  const parts = saved?.parts || base?.parts || {disk: "SSD NVMe de 500 GB"};
+  usage.value = saved?.use || base?.use || "Estudio";
+  notes.value = saved?.notes || "";
+  budget.value = saved?.amount || "";
+  controls.platform.value = parts.platform ||
+    Object.keys(platforms).find(key => platforms[key].cpus.includes(parts.cpu)) || "Ryzen AM4";
+  syncPlatform(parts);
+  for (const key of ["case", "condition", "cooler", "disk"]) {
+    const el = controls[key];
+    el.value = parts[key] || "";
+    if (el.selectedIndex < 0) el.selectedIndex = 0;
+  }
+  syncPower(parts.psu);
+  document.getElementById("extras").open = Boolean(parts.speed || parts.condition || parts.cooler);
+  recordOrder();
 }
 
-for (const order of orders) {
-  model.add(new Option(order.name, order.id));
-  if (![...usage.options].some(option => option.value === order.use)) usage.add(new Option(order.use));
-  order.defaults = {use: order.use, parts: {...order.parts}};
-  if (!order.card) continue;
-  const configure = order.card.querySelector(".configure");
-  configure.hidden = false;
-  configure.setAttribute("aria-label", "Personalizar " + order.name);
-  configure.addEventListener("click", () => chooseOrder(order));
-  order.card.querySelector(".consult").setAttribute("aria-label", "Cotizar por WhatsApp " + order.name);
-  refreshCard(order);
+// Búsqueda sobre el catálogo local. No se envían las palabras que escribe el visitante.
+const finder = document.querySelector(".finder");
+const search = document.getElementById("buscar");
+const suggestions = document.getElementById("resultados");
+const statusText = document.getElementById("sugerencias");
+const catalog = [];
+for (const [platform, config] of Object.entries(platforms)) {
+  for (const cpu of config.cpus) catalog.push({key: "cpu", value: cpu, platform});
+  for (const board of config.boards) catalog.push({key: "board", value: board, platform});
 }
+for (const group of Object.values(graphics)) {
+  for (const gpu of group) catalog.push({key: "gpu", value: gpu});
+}
+function clearSearch() {
+  search.value = "";
+  suggestions.hidden = true;
+  suggestions.replaceChildren();
+  statusText.textContent = "";
+}
+function pick(item) {
+  const parts = readParts();
+  if (item.platform) controls.platform.value = item.platform;
+  parts[item.key] = item.value;
+  if (item.key === "board" && !supportsBoard(parts.cpu, item.value)) {
+    parts.cpu = platforms[item.platform].cpus.find(cpu => supportsBoard(cpu, item.value));
+  }
+  syncPlatform(parts);
+  recordOrder();
+  clearSearch();
+  controls[item.key].focus({preventScroll:true});
+}
+const normalized = str => str.toLowerCase().replace(/[\s-]/g, "");
+function findParts() {
+  const query = normalized(search.value);
+  suggestions.replaceChildren();
+  suggestions.hidden = !query;
+  if (!query) {
+    statusText.textContent = "";
+    return;
+  }
+  const matches = catalog.filter(item => normalized(item.value + (item.platform || "")).includes(query))
+    .sort((a, b) => Number(normalized(b.value).endsWith(query)) - Number(normalized(a.value).endsWith(query)));
+  const count = matches.length;
+  statusText.textContent = count === 1 ? "1 resultado" : count + " resultados";
+  if (!count) {
+    suggestions.textContent = "Sin resultados. Puedes pedir otra pieza en tus preferencias.";
+    return;
+  }
+  for (const item of matches) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const tag = document.createElement("small");
+    tag.textContent = item.platform || "Tarjeta gráfica";
+    button.append(item.value, tag);
+    button.addEventListener("click", () => pick(item));
+    suggestions.append(button);
+  }
+  suggestions.scrollTop = 0;
+}
+search.addEventListener("input", findParts);
+search.addEventListener("focus", findParts);
+finder.addEventListener("focusout", e => {
+  if (!finder.contains(e.relatedTarget)) suggestions.hidden = true;
+});
+finder.addEventListener("mousedown", e => {
+  if (e.target.closest("button")) e.preventDefault();
+});
+finder.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    clearSearch();
+    search.focus();
+  } else if (e.key === "Enter" && e.target === search) {
+    e.preventDefault();
+    suggestions.querySelector("button")?.click();
+  } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    if (e.target === search) suggestions.firstElementChild?.focus();
+    else if (e.key === "ArrowDown") e.target.nextElementSibling?.focus();
+    else (e.target.previousElementSibling || search).focus();
+  }
+});
 
 quote.action = whatsapp;
 quote.hidden = false;
-chooseOrder(orders[0]);
-quote.addEventListener("input", event => {
-  if (event.target !== model) recordOrder();
+loadDraft();
+quote.addEventListener("input", e => {
+  if (e.target === budget || e.target === notes) recordOrder();
 });
-quote.addEventListener("change", event => {
-  if (event.target === model) chooseOrder(currentOrder());
-  else recordOrder();
+quote.addEventListener("change", e => {
+  if (e.target === model) return loadDraft();
+  if (e.target === controls.platform || e.target === controls.cpu) syncPlatform(readParts());
+  if (e.target === controls.case) syncPower(controls.psu.value);
+  if (e.target !== search) recordOrder();
 });
 quote.addEventListener("submit", recordOrder);
 document.getElementById("reset-pc").addEventListener("click", () => {
-  const order = currentOrder();
-  order.parts = {...order.defaults.parts};
-  order.use = order.defaults.use;
-  order.notes = "";
-  order.amount = "";
-  chooseOrder(order);
+  drafts.delete(model.value);
+  loadDraft();
 });
 
 const topbar = document.querySelector(".topbar");
