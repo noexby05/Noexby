@@ -13,12 +13,12 @@
   <meta property="og:title" content="NOEXBY | PCs armadas para gaming, estudio y trabajo en Perú">
   <meta property="og:description" content="Elige una PC o cotiza un armado a tu medida por WhatsApp.">
   <meta property="og:url" content="https://noexby05.github.io/Noexby/">
-  <meta property="og:image" content="https://noexby05.github.io/Noexby/assets/escritorio.webp">
-  <meta property="og:image:alt" content="Escritorio con una PC de NOEXBY iluminada en violeta y turquesa">
+  <meta property="og:image" content="https://noexby05.github.io/Noexby/assets/pc-noexby.webp">
+  <meta property="og:image:alt" content="PC negra de NOEXBY con iluminación azul de referencia">
   <link rel="icon" href="assets/icono.png" type="image/png">
   <link rel="preload" href="assets/dm-sans-700.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="tienda.css?v=3">
-  <script src="tienda.js?v=3" defer></script>
+  <link rel="stylesheet" href="tienda.css?v=4">
+  <script src="tienda.js?v=4" defer></script>
 </head>
 <body>
   <a href="#principal" class="skip">Saltar al contenido</a>
@@ -70,7 +70,7 @@
   <main id="principal">
     <section id="inicio" class="hero" aria-labelledby="titulo">
       <div class="hero-art">
-        <img src="assets/escritorio.webp" alt="PC encendida junto a un monitor en un escritorio, imagen referencial" width="1536" height="1024" fetchpriority="high">
+        <img src="assets/pc-noexby.webp" alt="Torre de PC negra con panel de vidrio e iluminación azul, imagen referencial" width="1536" height="1024" fetchpriority="high">
       </div>
       <div class="wrap">
         <div class="hero-copy">
@@ -94,77 +94,204 @@
           </button>
         </div>
         <p class="note">Configuraciones e imágenes de referencia. Confirma precio y disponibilidad por WhatsApp.</p>
-        <div class="products">
-          <article class="product start" data-model="start">
+        <div class="families" role="group" aria-label="Categorías de PCs" hidden>
+          <button type="button" class="start" data-family="estudio" aria-pressed="true" aria-controls="equipos">Estudio</button>
+          <button type="button" class="rx" data-family="gaming" aria-pressed="false" aria-controls="equipos">Gaming</button>
+          <button type="button" class="performance" data-family="rendimiento" aria-pressed="false" aria-controls="equipos">Alto rendimiento</button>
+        </div>
+        <div class="products" id="equipos">
+          <article class="product start" data-model="estudio-1" data-family="estudio">
             <div class="shot">
-              <img src="assets/start-noche.webp" width="724" height="724" alt="PC blanca con iluminación turquesa">
+              <img src="assets/start-noche.webp" width="724" height="724" alt="Torre blanca con ventiladores turquesa">
               <span class="tag"><svg class="icon" aria-hidden="true"><use href="#study"/></svg><span>Estudio</span></span>
             </div>
             <div class="info">
-              <h3>NOEXBY Start</h3>
-              <p>Para clases, trabajo de oficina y juegos ligeros.</p>
+              <h3>Estudio 1</h3>
+              <p>Para clases virtuales, documentos y tareas del día a día.</p>
               <dl>
-                <div data-spec="cpu"><dt>Procesador</dt><dd>Ryzen 5 5600G</dd></div>
-                <div data-spec="board"><dt>Placa madre</dt><dd>A520M</dd></div>
+                <div data-spec="cpu"><dt>Procesador</dt><dd>Ryzen 5 4600G</dd></div>
+                <div data-spec="board"><dt>Placa madre</dt><dd>Por definir</dd></div>
                 <div data-spec="ram"><dt>Memoria RAM</dt><dd>16 GB DDR4</dd></div>
-                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD NVMe de 500 GB</dd></div>
+                <div data-spec="speed"><dt>Velocidad de RAM</dt><dd>2666 MHz</dd></div>
+                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD SATA o NVMe de 500 GB</dd></div>
                 <div data-spec="gpu"><dt>Gráficos</dt><dd>Radeon integrados</dd></div>
-                <div data-spec="psu"><dt>Fuente de poder</dt><dd>550 W 80+ Bronze</dd></div>
-                <div data-spec="case"><dt>Case</dt><dd>3 ventiladores</dd></div>
+                <div data-spec="case"><dt>Case</dt><dd>Blanco o negro, 3 ventiladores</dd></div>
+                <div data-spec="psu"><dt>Fuente de poder</dt><dd>500 W 80+ Bronze</dd></div>
               </dl>
-              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20estudio.%0AModelo%3A%20NOEXBY%20Start%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Ryzen%205%205600G%0A%E2%80%A2%20Placa%20madre%3A%20A520M%0A%E2%80%A2%20Memoria%20RAM%3A%2016%20GB%20DDR4%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20NVMe%20de%20500%20GB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20Radeon%20integrados%0A%E2%80%A2%20Fuente%20de%20poder%3A%20550%20W%2080%2B%20Bronze%0A%E2%80%A2%20Case%3A%203%20ventiladores%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
+              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20estudio.%0AModelo%3A%20NOEXBY%20Estudio%201%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Ryzen%205%204600G%0A%E2%80%A2%20Placa%20madre%3A%20Por%20definir%0A%E2%80%A2%20Memoria%20RAM%3A%2016%20GB%20DDR4%0A%E2%80%A2%20Velocidad%20de%20RAM%3A%202666%20MHz%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20SATA%20o%20NVMe%20de%20500%20GB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20Radeon%20integrados%0A%E2%80%A2%20Case%3A%20Blanco%20o%20negro%2C%203%20ventiladores%0A%E2%80%A2%20Fuente%20de%20poder%3A%20500%20W%2080%2B%20Bronze%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
                 <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Cotizar por WhatsApp
               </a>
             </div>
           </article>
-          <article class="product rx" data-model="rx">
+          <article class="product start" data-model="estudio-2" data-family="estudio">
             <div class="shot">
-              <img src="assets/rx-noche.webp" width="724" height="724" alt="PC gamer negra con iluminación violeta">
+              <img src="assets/estudio-2.webp" width="724" height="724" loading="lazy" alt="Torre negra con ventiladores turquesa">
+              <span class="tag"><svg class="icon" aria-hidden="true"><use href="#study"/></svg><span>Estudio</span></span>
+            </div>
+            <div class="info">
+              <h3>Estudio 2</h3>
+              <p>Para estudiar y trabajar con varias aplicaciones a la vez.</p>
+              <dl>
+                <div data-spec="cpu"><dt>Procesador</dt><dd>Por definir</dd></div>
+                <div data-spec="board"><dt>Placa madre</dt><dd>Por definir</dd></div>
+                <div data-spec="ram"><dt>Memoria RAM</dt><dd>16 GB DDR4</dd></div>
+                <div data-spec="speed"><dt>Velocidad de RAM</dt><dd>2666 MHz</dd></div>
+                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD SATA o NVMe de 500 GB</dd></div>
+                <div data-spec="gpu"><dt>Gráficos</dt><dd>Radeon integrados</dd></div>
+                <div data-spec="case"><dt>Case</dt><dd>Blanco o negro, 3 ventiladores</dd></div>
+                <div data-spec="psu"><dt>Fuente de poder</dt><dd>500 W 80+ Bronze</dd></div>
+              </dl>
+              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20estudio.%0AModelo%3A%20NOEXBY%20Estudio%202%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Por%20definir%0A%E2%80%A2%20Placa%20madre%3A%20Por%20definir%0A%E2%80%A2%20Memoria%20RAM%3A%2016%20GB%20DDR4%0A%E2%80%A2%20Velocidad%20de%20RAM%3A%202666%20MHz%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20SATA%20o%20NVMe%20de%20500%20GB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20Radeon%20integrados%0A%E2%80%A2%20Case%3A%20Blanco%20o%20negro%2C%203%20ventiladores%0A%E2%80%A2%20Fuente%20de%20poder%3A%20500%20W%2080%2B%20Bronze%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Cotizar por WhatsApp
+              </a>
+            </div>
+          </article>
+          <article class="product start" data-model="estudio-3" data-family="estudio">
+            <div class="shot">
+              <img src="assets/estudio-3.webp" width="724" height="724" loading="lazy" alt="Torre blanca con frontal de malla e iluminación turquesa">
+              <span class="tag"><svg class="icon" aria-hidden="true"><use href="#study"/></svg><span>Estudio</span></span>
+            </div>
+            <div class="info">
+              <h3>Estudio 3</h3>
+              <p>Para proyectos de clase, edición ligera y juegos casuales.</p>
+              <dl>
+                <div data-spec="cpu"><dt>Procesador</dt><dd>Por definir</dd></div>
+                <div data-spec="board"><dt>Placa madre</dt><dd>Por definir</dd></div>
+                <div data-spec="ram"><dt>Memoria RAM</dt><dd>16 GB DDR4</dd></div>
+                <div data-spec="speed"><dt>Velocidad de RAM</dt><dd>2666 MHz</dd></div>
+                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD SATA o NVMe de 500 GB</dd></div>
+                <div data-spec="gpu"><dt>Gráficos</dt><dd>Radeon integrados</dd></div>
+                <div data-spec="case"><dt>Case</dt><dd>Blanco o negro, 3 ventiladores</dd></div>
+                <div data-spec="psu"><dt>Fuente de poder</dt><dd>500 W 80+ Bronze</dd></div>
+              </dl>
+              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20estudio.%0AModelo%3A%20NOEXBY%20Estudio%203%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Por%20definir%0A%E2%80%A2%20Placa%20madre%3A%20Por%20definir%0A%E2%80%A2%20Memoria%20RAM%3A%2016%20GB%20DDR4%0A%E2%80%A2%20Velocidad%20de%20RAM%3A%202666%20MHz%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20SATA%20o%20NVMe%20de%20500%20GB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20Radeon%20integrados%0A%E2%80%A2%20Case%3A%20Blanco%20o%20negro%2C%203%20ventiladores%0A%E2%80%A2%20Fuente%20de%20poder%3A%20500%20W%2080%2B%20Bronze%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Cotizar por WhatsApp
+              </a>
+            </div>
+          </article>
+          <article class="product rx" data-model="gaming-1" data-family="gaming">
+            <div class="shot">
+              <img src="assets/rx-noche.webp" width="724" height="724" alt="Torre negra con tres ventiladores violetas">
               <span class="tag"><svg class="icon" aria-hidden="true"><use href="#game"/></svg><span>Gaming</span></span>
             </div>
             <div class="info">
-              <h3>NOEXBY RX 5700 XT</h3>
-              <p>Para jugar en Full HD con una tarjeta gráfica dedicada.</p>
+              <h3>Gaming 1</h3>
+              <p>Para empezar a jugar títulos como Valorant o Rocket League.</p>
               <dl>
-                <div data-spec="cpu"><dt>Procesador</dt><dd>Ryzen 5 5600</dd></div>
-                <div data-spec="board"><dt>Placa madre</dt><dd>B550M</dd></div>
+                <div data-spec="cpu"><dt>Procesador</dt><dd>Ryzen 5 3600</dd></div>
+                <div data-spec="board"><dt>Placa madre</dt><dd>Por definir</dd></div>
                 <div data-spec="ram"><dt>Memoria RAM</dt><dd>16 GB DDR4</dd></div>
-                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD NVMe de 1 TB</dd></div>
-                <div data-spec="gpu"><dt>Gráficos</dt><dd>RX 5700 XT 8 GB</dd></div>
-                <div data-spec="psu"><dt>Fuente de poder</dt><dd>650 W 80+ Bronze</dd></div>
-                <div data-spec="case"><dt>Case</dt><dd>3 ventiladores ARGB</dd></div>
+                <div data-spec="speed"><dt>Velocidad de RAM</dt><dd>3200 MHz</dd></div>
+                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD SATA o NVMe de 500 GB</dd></div>
+                <div data-spec="gpu"><dt>Gráficos</dt><dd>GTX 1650 4 GB</dd></div>
+                <div data-spec="case"><dt>Case</dt><dd>Por definir</dd></div>
+                <div data-spec="psu"><dt>Fuente de poder</dt><dd>Por definir</dd></div>
               </dl>
-              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20gaming.%0AModelo%3A%20NOEXBY%20RX%205700%20XT%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Ryzen%205%205600%0A%E2%80%A2%20Placa%20madre%3A%20B550M%0A%E2%80%A2%20Memoria%20RAM%3A%2016%20GB%20DDR4%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20NVMe%20de%201%20TB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20RX%205700%20XT%208%20GB%0A%E2%80%A2%20Fuente%20de%20poder%3A%20650%20W%2080%2B%20Bronze%0A%E2%80%A2%20Case%3A%203%20ventiladores%20ARGB%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
+              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20gaming.%0AModelo%3A%20NOEXBY%20Gaming%201%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Ryzen%205%203600%0A%E2%80%A2%20Placa%20madre%3A%20Por%20definir%0A%E2%80%A2%20Memoria%20RAM%3A%2016%20GB%20DDR4%0A%E2%80%A2%20Velocidad%20de%20RAM%3A%203200%20MHz%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20SATA%20o%20NVMe%20de%20500%20GB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20GTX%201650%204%20GB%0A%E2%80%A2%20Case%3A%20Por%20definir%0A%E2%80%A2%20Fuente%20de%20poder%3A%20Por%20definir%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
                 <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Cotizar por WhatsApp
               </a>
             </div>
           </article>
-          <article class="product performance" data-model="performance">
+          <article class="product rx" data-model="gaming-2" data-family="gaming">
             <div class="shot">
-              <img src="assets/performance-noche.webp" width="724" height="724" alt="PC de alto rendimiento con iluminación verde menta">
+              <img src="assets/gaming-2.webp" width="724" height="724" loading="lazy" alt="Torre blanca con luces violetas">
+              <span class="tag"><svg class="icon" aria-hidden="true"><use href="#game"/></svg><span>Gaming</span></span>
+            </div>
+            <div class="info">
+              <h3>Gaming 2</h3>
+              <p>Para jugar en Full HD con una gráfica Radeon dedicada.</p>
+              <dl>
+                <div data-spec="cpu"><dt>Procesador</dt><dd>Ryzen 5 5600</dd></div>
+                <div data-spec="board"><dt>Placa madre</dt><dd>Por definir</dd></div>
+                <div data-spec="ram"><dt>Memoria RAM</dt><dd>16 GB DDR4</dd></div>
+                <div data-spec="speed"><dt>Velocidad de RAM</dt><dd>3200 MHz</dd></div>
+                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD SATA o NVMe de 500 GB</dd></div>
+                <div data-spec="gpu"><dt>Gráficos</dt><dd>RX 5600 XT 6 GB</dd></div>
+                <div data-spec="case"><dt>Case</dt><dd>Por definir</dd></div>
+                <div data-spec="psu"><dt>Fuente de poder</dt><dd>Por definir</dd></div>
+              </dl>
+              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20gaming.%0AModelo%3A%20NOEXBY%20Gaming%202%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Ryzen%205%205600%0A%E2%80%A2%20Placa%20madre%3A%20Por%20definir%0A%E2%80%A2%20Memoria%20RAM%3A%2016%20GB%20DDR4%0A%E2%80%A2%20Velocidad%20de%20RAM%3A%203200%20MHz%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20SATA%20o%20NVMe%20de%20500%20GB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20RX%205600%20XT%206%20GB%0A%E2%80%A2%20Case%3A%20Por%20definir%0A%E2%80%A2%20Fuente%20de%20poder%3A%20Por%20definir%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Cotizar por WhatsApp
+              </a>
+            </div>
+          </article>
+          <article class="product rx" data-model="gaming-3" data-family="gaming">
+            <div class="shot">
+              <img src="assets/gaming-3.webp" width="724" height="724" loading="lazy" alt="Torre negra panorámica con iluminación violeta">
+              <span class="tag"><svg class="icon" aria-hidden="true"><use href="#game"/></svg><span>Gaming</span></span>
+            </div>
+            <div class="info">
+              <h3>Gaming 3</h3>
+              <p>Para juegos en Full HD con 8 GB de memoria de video.</p>
+              <dl>
+                <div data-spec="cpu"><dt>Procesador</dt><dd>Ryzen 5 5600</dd></div>
+                <div data-spec="board"><dt>Placa madre</dt><dd>Por definir</dd></div>
+                <div data-spec="ram"><dt>Memoria RAM</dt><dd>16 GB DDR4</dd></div>
+                <div data-spec="speed"><dt>Velocidad de RAM</dt><dd>3200 MHz</dd></div>
+                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD SATA o NVMe de 500 GB</dd></div>
+                <div data-spec="gpu"><dt>Gráficos</dt><dd>RX 6600 8 GB</dd></div>
+                <div data-spec="case"><dt>Case</dt><dd>Por definir</dd></div>
+                <div data-spec="psu"><dt>Fuente de poder</dt><dd>Por definir</dd></div>
+              </dl>
+              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20gaming.%0AModelo%3A%20NOEXBY%20Gaming%203%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Ryzen%205%205600%0A%E2%80%A2%20Placa%20madre%3A%20Por%20definir%0A%E2%80%A2%20Memoria%20RAM%3A%2016%20GB%20DDR4%0A%E2%80%A2%20Velocidad%20de%20RAM%3A%203200%20MHz%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20SATA%20o%20NVMe%20de%20500%20GB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20RX%206600%208%20GB%0A%E2%80%A2%20Case%3A%20Por%20definir%0A%E2%80%A2%20Fuente%20de%20poder%3A%20Por%20definir%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Cotizar por WhatsApp
+              </a>
+            </div>
+          </article>
+          <article class="product performance" data-model="rendimiento-1" data-family="rendimiento">
+            <div class="shot">
+              <img src="assets/performance-noche.webp" width="724" height="724" alt="Torre negra panorámica con luces verde menta">
               <span class="tag"><svg class="icon" aria-hidden="true"><use href="#bolt"/></svg><span>Alto rendimiento</span></span>
             </div>
             <div class="info">
-              <h3>NOEXBY Performance</h3>
-              <p>Para edición de video, streaming y juegos exigentes.</p>
+              <h3>Alto rendimiento 1</h3>
+              <p>Para editar video, transmitir en vivo y crear contenido.</p>
               <dl>
-                <div data-spec="cpu"><dt>Procesador</dt><dd>Ryzen 5 7600</dd></div>
-                <div data-spec="board"><dt>Placa madre</dt><dd>B650M</dd></div>
-                <div data-spec="ram"><dt>Memoria RAM</dt><dd>32 GB DDR5</dd></div>
-                <div data-spec="disk"><dt>Almacenamiento</dt><dd>SSD NVMe de 1 TB</dd></div>
-                <div data-spec="gpu"><dt>Gráficos</dt><dd>RTX 5060 8 GB</dd></div>
-                <div data-spec="psu"><dt>Fuente de poder</dt><dd>750 W 80+ Gold modular</dd></div>
-                <div data-spec="case"><dt>Case</dt><dd>Acuario gamer</dd></div>
+                <div data-spec="pending"><dt>Componentes</dt><dd>Por definir</dd></div>
               </dl>
-              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20alto%20rendimiento.%0AModelo%3A%20NOEXBY%20Performance%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Procesador%3A%20Ryzen%205%207600%0A%E2%80%A2%20Placa%20madre%3A%20B650M%0A%E2%80%A2%20Memoria%20RAM%3A%2032%20GB%20DDR5%0A%E2%80%A2%20Almacenamiento%3A%20SSD%20NVMe%20de%201%20TB%0A%E2%80%A2%20Gr%C3%A1ficos%3A%20RTX%205060%208%20GB%0A%E2%80%A2%20Fuente%20de%20poder%3A%20750%20W%2080%2B%20Gold%20modular%0A%E2%80%A2%20Case%3A%20Acuario%20gamer%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
+              <div class="pending">
+                <strong>¿Qué incluir en tu consulta?</strong>
+                <ul>
+                  <li>Los programas que usas para editar o transmitir</li>
+                  <li>La resolución de tus videos</li>
+                  <li>Tu presupuesto en soles</li>
+                </ul>
+              </div>
+              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20alto%20rendimiento.%0AModelo%3A%20NOEXBY%20Alto%20rendimiento%201%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Componentes%3A%20Por%20definir%0AUso%3A%20Para%20editar%20video%2C%20transmitir%20en%20vivo%20y%20crear%20contenido.%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
                 <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Cotizar por WhatsApp
               </a>
             </div>
           </article>
-        </div>
-        <div class="personalize">
-          <span>¿Prefieres elegir los componentes?</span>
-          <a href="#contacto" class="button configure"><svg class="icon" aria-hidden="true"><use href="#sliders"/></svg>Personalizar PC<svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+          <article class="product performance" data-model="rendimiento-2" data-family="rendimiento">
+            <div class="shot">
+              <img src="assets/rendimiento-2.webp" width="724" height="724" loading="lazy" alt="Torre negra con ventiladores verdes y panel de vidrio">
+              <span class="tag"><svg class="icon" aria-hidden="true"><use href="#bolt"/></svg><span>Alto rendimiento</span></span>
+            </div>
+            <div class="info">
+              <h3>Alto rendimiento 2</h3>
+              <p>Para juegos exigentes, modelado 3D y renderizado.</p>
+              <dl>
+                <div data-spec="pending"><dt>Componentes</dt><dd>Por definir</dd></div>
+              </dl>
+              <div class="pending">
+                <strong>¿Qué incluir en tu consulta?</strong>
+                <ul>
+                  <li>Los juegos o programas de 3D que usas</li>
+                  <li>La resolución de tu monitor</li>
+                  <li>Tu presupuesto en soles</li>
+                </ul>
+              </div>
+              <a class="button consult" href="https://wa.me/51955090544?text=Hola%20Jeremy%2C%20quiero%20cotizar%20una%20PC%20para%20alto%20rendimiento.%0AModelo%3A%20NOEXBY%20Alto%20rendimiento%202%0A%0AComponentes%20solicitados%0A%E2%80%A2%20Componentes%3A%20Por%20definir%0AUso%3A%20Para%20juegos%20exigentes%2C%20modelado%203D%20y%20renderizado.%0A%0A%C2%BFMe%20confirmas%20el%20precio%20en%20soles%20y%20la%20disponibilidad%3F" target="_blank" rel="noopener noreferrer">
+                <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>Cotizar por WhatsApp
+              </a>
+            </div>
+          </article>
+          <div class="personalize">
+            <img src="assets/noexby.png" alt="" width="192" height="160" loading="lazy">
+            <h3>¿Prefieres elegir las piezas?</h3>
+            <p>Usa una PC armada como base o arma tu propia configuración.</p>
+            <a href="#contacto" class="button configure"><svg class="icon" aria-hidden="true"><use href="#sliders"/></svg>Personalizar PC<svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>
+          </div>
         </div>
       </section>
     </div>
@@ -226,6 +353,8 @@
               </label>
               <label>Almacenamiento
                 <select data-part="disk">
+                  <option>Por definir</option>
+                  <option>SSD SATA o NVMe de 500 GB</option>
                   <optgroup label="SSD NVMe">
                     <option>SSD NVMe de 256 GB</option>
                     <option selected>SSD NVMe de 500 GB</option>
@@ -250,6 +379,8 @@
                 <label>Fuente de poder
                   <select data-part="psu">
                     <option value="">Por recomendar</option>
+                    <option>Por definir</option>
+                    <option>500 W 80+ Bronze</option>
                     <option>550 W 80+ Bronze</option>
                     <option>600 W 80+ Bronze</option>
                     <option>650 W 80+ Bronze</option>
@@ -261,8 +392,12 @@
                 <label>Case
                   <select data-part="case">
                     <option value="">Por recomendar</option>
+                    <option>Por definir</option>
                     <option>Cerrado</option>
                     <option>Mesh de 1 ventilador</option>
+                    <option>Blanco o negro, 3 ventiladores</option>
+                    <option>Blanco, 3 ventiladores</option>
+                    <option>Negro, 3 ventiladores</option>
                     <option>3 ventiladores</option>
                     <option>3 ventiladores ARGB</option>
                     <option>4 ventiladores ARGB</option>
@@ -296,7 +431,7 @@
               <input id="monto" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej. 2500">
             </label>
             <label>Juegos, programas u otras preferencias <small>(opcional)</small>
-              <textarea id="detalles" rows="2" maxlength="360" placeholder="Ej. Uso Premiere, juego Valorant y ya tengo monitor."></textarea>
+              <textarea id="detalles" rows="2" maxlength="360" placeholder="Ej. Uso Premiere, juego Valorant y prefiero el case negro."></textarea>
             </label>
           </div>
           <div class="sheet" role="region" aria-label="Tu solicitud de cotización">

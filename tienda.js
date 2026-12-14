@@ -30,7 +30,8 @@ const orders = products.map(card => ({
   parts: Object.freeze(Object.fromEntries([...card.querySelectorAll("[data-spec]")].map(row =>
     [row.dataset.spec, row.querySelector("dd").textContent.trim()])))
 }));
-const orderedParts = ["platform", "cpu", "board", "ram", "speed", "disk", "condition", "gpu", "psu", "case", "cooler"];
+partNames.pending = "Componentes";
+const orderedParts = ["pending", "platform", "cpu", "board", "ram", "speed", "disk", "condition", "gpu", "case", "psu", "cooler"];
 const specEntries = order => orderedParts.filter(key => order.parts[key])
   .map(key => [partNames[key], order.parts[key]]);
 
@@ -40,10 +41,11 @@ function compose(order) {
     : " para " + order.use.toLowerCase();
   return [
     "Hola Jeremy, quiero cotizar una PC" + purpose + ".",
-    (order.custom ? "Configuración: " : "Modelo: ") + order.name,
+    (order.custom ? "Configuración: " : "Modelo: NOEXBY ") + order.name,
     "",
-    "Componentes solicitados",
+    ...(order.parts.pending ? [] : ["Componentes solicitados"]),
     ...specEntries(order).map(([label, value]) => "• " + label + ": " + value),
+    ...(order.parts.pending ? ["Uso: " + order.card.querySelector(".info > p").textContent] : []),
     "",
     ...(order.amount ? ["Presupuesto: S/ " + order.amount] : []),
     ...(order.notes ? ["Detalles: " + order.notes] : []),
@@ -133,6 +135,7 @@ const graphics = {
 
 const integrated = "Radeon integrados";
 const dedicated = "Dedicada por elegir";
+const pending = "Por definir";
 const hasGraphics = cpu => /G(T)?$| 7[67]00X?$/.test(cpu);
 function supportsBoard(cpu, board) {
   if (board === "A320M") return / 3[16]00$/.test(cpu);
@@ -152,22 +155,38 @@ for (const [brand, cards] of Object.entries(graphics)) {
   controls.gpu.append(group);
 }
 const internalGPU = new Option(integrated, integrated);
-controls.gpu.prepend(internalGPU, new Option(dedicated, dedicated));
+controls.gpu.prepend(internalGPU, new Option(dedicated, dedicated), new Option(pending, pending));
 
 const psuOptions = [...controls.psu.options].map(option => option.value);
 function syncPower(requested) {
   const bundled = controls.case.value.endsWith("con fuente");
-  options(controls.psu, bundled ? ["Incluida en el case"] : psuOptions, requested);
+  const choices = controls.gpu.value === "RX 5600 XT 6 GB"
+    ? psuOptions.filter(item => !item.startsWith("500 W")) : psuOptions;
+  options(controls.psu, bundled ? ["Incluida en el case"] : choices, requested);
   controls.psu.disabled = bundled;
 }
 
 // Al cambiar de plataforma se conserva la capacidad, nunca la generación anterior.
 function syncPlatform(parts) {
   const key = controls.platform.value;
+  const note = document.getElementById("compatibility");
+  const waiting = key === pending;
+  for (const input of [controls.cpu, controls.board, controls.ram, controls.speed]) input.disabled = waiting;
+  if (waiting) {
+    for (const input of [controls.cpu, controls.board, controls.ram]) options(input, [pending]);
+    options(controls.speed, [""]);
+    controls.ram.classList.remove("ddr5");
+    delete controls.ram.dataset.generation;
+    internalGPU.remove();
+    controls.gpu.value = parts.gpu || pending;
+    note.textContent = "Elige la plataforma para ver los procesadores, placas y memorias compatibles.";
+    return;
+  }
   const {cpus, boards, memory} = platforms[key];
-  options(controls.cpu, cpus, parts.cpu);
+  options(controls.cpu, [pending, ...cpus], parts.cpu, cpus[0]);
   const cpu = controls.cpu.value;
-  options(controls.board, boards.filter(board => supportsBoard(cpu, board)), parts.board);
+  const matched = boards.filter(board => supportsBoard(cpu, board));
+  options(controls.board, [pending, ...matched], parts.board, pending);
   const capacities = ["8 GB", "16 GB", "16 GB (2×8)", "32 GB", "32 GB (2×16)", "64 GB"];
   const previous = (parts.ram || "").replace(/ DDR[45]$/, "");
   if (controls.ram.dataset.generation !== memory) {
@@ -175,15 +194,15 @@ function syncPlatform(parts) {
     controls.ram.classList.toggle("ddr5", memory === "DDR5");
   }
   options(controls.ram, capacities.map(item => item + " " + memory), previous + " " + memory, "16 GB " + memory);
-  options(controls.speed, ["", ...speeds[memory].map(rate => rate + " MT/s")], parts.speed);
-  const canUseInternal = hasGraphics(cpu);
+  const unit = memory === "DDR4" ? " MHz" : " MT/s";
+  options(controls.speed, ["", ...speeds[memory].map(rate => rate + unit)], parts.speed);
+  const canUseInternal = hasGraphics(cpu) || (cpu === pending && key.startsWith("Ryzen"));
   if (!canUseInternal) internalGPU.remove();
   else if (!internalGPU.parentNode) controls.gpu.prepend(internalGPU);
   controls.gpu.value = parts.gpu || "";
   if (!controls.gpu.value) controls.gpu.value = canUseInternal ? integrated : dedicated;
-  const note = document.getElementById("compatibility");
   note.textContent = key.replace(/ DDR[45]$/, "") + " · Memoria " + memory +
-    (canUseInternal ? "." : ". Este procesador necesita una gráfica dedicada.");
+    (cpu === pending || canUseInternal ? "." : ". Este procesador necesita una gráfica dedicada.");
 }
 
 const presets = new Map(orders.map(order => [order.id, order]));
@@ -191,10 +210,12 @@ const drafts = new Map();
 const readParts = () => Object.fromEntries(inputs.map(el => [el.dataset.part, el.value]));
 function recordOrder() {
   const base = presets.get(model.value);
+  const category = ["Edición de video", "Streaming"].includes(usage.value) ? "Alto rendimiento" : usage.value;
+  const picture = base || orders.find(order => order.use === category) || orders[0];
   const draft = {
     custom: true, use: usage.value, parts: readParts(),
     name: base ? "PC a medida · Base " + base.name : "PC a medida",
-    photo: base?.photo || orders[usage.value === "Gaming" ? 1 : ["Alto rendimiento", "Edición de video", "Streaming"].includes(usage.value) ? 2 : 0].photo,
+    photo: picture.photo,
     notes: notes.value.trim(), amount: budget.validity.valid ? budget.value : ""
   };
   drafts.set(model.value, draft);
@@ -204,12 +225,18 @@ function loadDraft() {
   clearSearch();
   const saved = drafts.get(model.value);
   const base = presets.get(model.value);
-  const parts = saved?.parts || base?.parts || {disk: "SSD NVMe de 500 GB"};
+  const start = base?.parts.pending
+    ? {platform: pending, cpu: pending, board: pending, ram: pending, disk: pending, gpu: pending, case: pending, psu: pending}
+    : (base || orders[0]).parts;
+  const parts = saved?.parts || start;
   usage.value = saved?.use || base?.use || "Estudio";
   notes.value = saved?.notes || "";
   budget.value = saved?.amount || "";
-  controls.platform.value = parts.platform ||
+  const keys = Object.keys(platforms);
+  if (base?.parts.pending) keys.unshift(pending);
+  const platform = parts.platform ||
     Object.keys(platforms).find(key => platforms[key].cpus.includes(parts.cpu)) || "Ryzen AM4";
+  options(controls.platform, keys, platform);
   syncPlatform(parts);
   for (const key of ["case", "condition", "cooler", "disk"]) {
     const el = controls[key];
@@ -217,7 +244,7 @@ function loadDraft() {
     if (el.selectedIndex < 0) el.selectedIndex = 0;
   }
   syncPower(parts.psu);
-  document.getElementById("extras").open = Boolean(parts.speed || parts.condition || parts.cooler);
+  document.getElementById("extras").open = Boolean(saved && (parts.speed || parts.condition || parts.cooler));
   recordOrder();
 }
 
@@ -248,6 +275,7 @@ function pick(item) {
     parts.cpu = platforms[item.platform].cpus.find(cpu => supportsBoard(cpu, item.value));
   }
   syncPlatform(parts);
+  syncPower(parts.psu);
   recordOrder();
   clearSearch();
   controls[item.key].focus({preventScroll:true});
@@ -312,7 +340,7 @@ quote.addEventListener("input", e => {
 quote.addEventListener("change", e => {
   if (e.target === model) return loadDraft();
   if (e.target === controls.platform || e.target === controls.cpu) syncPlatform(readParts());
-  if (e.target === controls.case) syncPower(controls.psu.value);
+  if ([controls.case, controls.gpu, controls.platform, controls.cpu].includes(e.target)) syncPower(controls.psu.value);
   if (e.target !== search) recordOrder();
 });
 quote.addEventListener("submit", recordOrder);
@@ -393,13 +421,44 @@ function showProduct(product) {
   showDetail(title, "photo", image, note, link);
 }
 
-// La tabla toma las especificaciones de las propias fichas para mantener una sola versión.
+// En celular se ve una familia a la vez. En escritorio cada columna se lee de arriba abajo.
+const families = document.querySelector(".families");
+const pcSection = document.getElementById("pcs");
+const familyButtons = [...families.querySelectorAll("button")];
+const mobile = matchMedia("(max-width: 760px)");
+let activeFamily = familyButtons[0].dataset.family;
+function filterCatalog() {
+  families.hidden = !mobile.matches;
+  for (const button of familyButtons) {
+    button.setAttribute("aria-pressed", String(activeFamily === button.dataset.family));
+  }
+  for (const product of products) {
+    product.hidden = mobile.matches && product.dataset.family !== activeFamily;
+  }
+}
+for (const button of familyButtons) {
+  button.addEventListener("click", () => {
+    activeFamily = button.dataset.family;
+    filterCatalog();
+    if (pcSection.getBoundingClientRect().top < topbar.offsetHeight - 2) {
+      pcSection.scrollIntoView({block: "start"});
+    }
+  });
+}
+mobile.addEventListener?.("change", filterCatalog);
+filterCatalog();
+
+// En lugar de comprimir ocho fichas en una tabla, el cliente elige hasta tres.
 function compareModels() {
+  const initial = mobile.matches
+    ? orders.filter(order => order.card.dataset.family === activeFamily)
+    : familyButtons.map(button => orders.find(order => order.card.dataset.family === button.dataset.family));
+  const picker = document.createElement("div");
+  picker.className = "compare-selects";
   const table = document.createElement("table");
   table.setAttribute("aria-label", "Comparación de PCs armadas");
-  const head = table.createTHead().insertRow();
+  const head = table.createTHead();
   const rows = table.createTBody();
-
   function label(row, text, scope) {
     const el = document.createElement("th");
     el.scope = scope;
@@ -407,32 +466,46 @@ function compareModels() {
     row.append(el);
     return el;
   }
-
-  label(head, "Modelo", "col");
-  for (const product of products) {
-    const name = product.querySelector("h3").textContent.replace("NOEXBY ", "");
-    label(head, name, "col").className = product.className.replace("product ", "");
+  function draw() {
+    const chosen = inputs.map(field => presets.get(field.value)).filter(Boolean);
+    for (const field of inputs) {
+      for (const item of field.options) item.disabled = !item.selected && chosen.some(order => order.id === item.value);
+    }
+    head.replaceChildren();
+    rows.replaceChildren();
+    const names = head.insertRow();
+    label(names, "Modelo", "col");
+    for (const {card,name} of chosen) label(names, name, "col").className = card.classList[1];
+    const fields = orderedParts.filter(key => key !== "pending" && chosen.some(order => order.parts[key]));
+    if (!fields.length) fields.push("pending");
+    for (const key of fields) {
+      const row = rows.insertRow();
+      label(row, partNames[key], "row");
+      for (const order of chosen) row.insertCell().textContent = order.parts[key] || pending;
+    }
+    const quotes = rows.insertRow();
+    label(quotes, "WhatsApp", "row");
+    for (const {card, name} of chosen) {
+      const link = card.querySelector(".consult").cloneNode();
+      link.className = "";
+      link.textContent = "Cotizar ↗";
+      link.setAttribute("aria-label", "Cotizar " + name);
+      quotes.insertCell().append(link);
+    }
+    table.style.setProperty("--compare-count", String(chosen.length));
   }
-  const specifications = orders.filter(order => order.card).map(order => new Map(specEntries(order)));
-  const fields = new Set(specifications.flatMap(spec => [...spec.keys()]));
-  const useRow = rows.insertRow();
-  label(useRow, "Uso", "row");
-  for (const product of products) useRow.insertCell().textContent = product.querySelector(".tag").textContent;
-  for (const field of fields) {
-    const row = rows.insertRow();
-    label(row, field, "row");
-    for (const spec of specifications) row.insertCell().textContent = spec.get(field) || "A consultar";
-  }
-  const quotes = rows.insertRow();
-  label(quotes, "WhatsApp", "row");
-  for (const product of products) {
-    const link = product.querySelector(".consult").cloneNode();
-    link.className = "";
-    link.textContent = "Cotizar ↗";
-    link.setAttribute("aria-label", "Cotizar " + product.querySelector("h3").textContent);
-    quotes.insertCell().append(link);
-  }
-  showDetail("Comparar modelos", "comparison", table, document.querySelector("#pcs .note").cloneNode(true));
+  const inputs = [0,1,2].map(i => {
+    const field = document.createElement("select");
+    field.setAttribute("aria-label", "Equipo " + (i+1));
+    if (i === 2) field.add(new Option("Sin tercer equipo", ""));
+    for (const order of orders) field.add(new Option(order.name,order.id));
+    field.value = initial[i]?.id || "";
+    field.addEventListener("change",draw);
+    picker.append(field);
+    return field;
+  });
+  draw();
+  showDetail("Comparar modelos", "comparison", picker, table, document.querySelector("#pcs .note").cloneNode(true));
 }
 
 if (typeof dialog.showModal === "function") {

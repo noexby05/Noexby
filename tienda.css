@@ -157,19 +157,19 @@ nav a[aria-current]::after {
 }
 .hero-art {
   height: 100%;
-  width: min(60%, 1.5 * var(--hero-height));
+  width: calc(1.5 * var(--hero-height));
   position: absolute;
   z-index: -1;
-  right: 0;
-  mask-image: linear-gradient(to right, transparent, #0001 10%, black 39%);
+  right: min(0px, 25vw - var(--hero-height) * .75);
+  mask-image: linear-gradient(to right, transparent, black 24%);
 }
-.hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 90% center; }
+.hero-art img { width: 100%; height: 100%; object-fit: cover; }
 .hero::after {
   content: "";
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: linear-gradient(to top, #03071068, transparent 13%), linear-gradient(to right, #06081366 31%, transparent 64%);
+  background: linear-gradient(to top, #03071068, transparent 13%);
   pointer-events: none;
 }
 .hero-copy { position: relative; padding-block: 62px 68px; }
@@ -221,7 +221,7 @@ h1 span {
 @media (min-width: 1510px) {
   .hero-art {
     right: calc(50% - 748px);
-    mask-image: linear-gradient(to right, transparent, black 31%, black 90%, transparent);
+    mask-image: linear-gradient(to right, transparent, black 23%, black 84%, transparent);
   }
 }
 
@@ -486,7 +486,7 @@ td a:hover { text-decoration: underline; }
 
 @media (max-width: 1120px) {
   :root { --gutter: 4.5vw; }
-  .hero-art { width: 62%; right: -1%; mask-image: linear-gradient(to right, transparent 4%, black 40%); }
+  .hero-art { width: 67%; right: -5%; }
   .hero-copy p { width: 47%; max-width: 460px; }
   .brand img { width: 47px; }
   .brand svg { width: 110px; }
@@ -530,7 +530,7 @@ td a:hover { text-decoration: underline; }
   nav a + a { border-top: 1px solid var(--line); }
   nav a[aria-current]::after { display: none; }
   .hero { --hero-height: 430px; }
-  .hero-art { width: 65%; right: -2%; mask-image: linear-gradient(to right, transparent 4%, #0003 15%, black 33%); }
+  .hero-art { width: 64%; right: -6%; }
   .hero-copy { padding-block: 52px; }
   h1 { font-size: 5.95vw; }
   .hero-copy p { font-size: 16px; }
@@ -570,7 +570,6 @@ td a:hover { text-decoration: underline; }
     right: auto;
     mask-image: linear-gradient(transparent 0, black 9%, black 92%, #0009 100%);
   }
-  .hero::after { background: none; }
   .hero-copy { padding: 40px 0 24px; text-align: center; }
   .kicker { gap: 10px; font-size: 11px; letter-spacing: .15em; }
   .hero .kicker { justify-content: center; }
@@ -851,4 +850,109 @@ details[open] summary::after { content: "−"; }
 @media (max-width: 354px) {
   .finder input::placeholder { font-size: 12px; }
   .personalize { font-size: 16px; }
+}
+
+/* Catálogo por familia y número de modelo. */
+.families {
+  display: grid;
+  grid-template-columns: .85fr .85fr 1.35fr;
+  gap: 5px;
+  margin-block: 0 18px;
+  background: #101521f5;
+  padding: 5px;
+  border: 1px solid #293344;
+  border-radius: 13px;
+  position: sticky;
+  top: var(--bar);
+  z-index: 3;
+}
+.families button {
+  min-height: 42px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  color: #c8d1e4;
+  font-size: clamp(12px, 3.4vw, 15px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.families button[aria-pressed="true"] {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 10%, #090e1b);
+  border-color: color-mix(in srgb, var(--tone) 45%, #090e1b);
+}
+.product .info dd { text-wrap: balance; }
+.product .info dl div { padding-block: 9px; }
+.product .info dl div[data-spec="pending"] { border-bottom: 1px solid var(--line); padding-block: 13px; }
+.product .info dl div[data-spec="pending"] dd { color: var(--tone); }
+.pending {
+  background: #42ead007;
+  border: 1px solid #295455;
+  padding: 16px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+}
+.pending strong { font-size: 15px; color: var(--tone); }
+.pending ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.pending li { display: flex; gap: 12px; }
+.pending li + li { margin-top: 14px; }
+.pending li::before {
+  content: "";
+  flex: 0 0 5px;
+  height: 10px;
+  margin: 3px 2px 0 4px;
+  border: solid var(--tone);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.personalize {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 17px;
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 17px;
+  background: radial-gradient(ellipse at 25% 30%, #46268e5c, transparent 55%),
+    radial-gradient(ellipse at 100% 80%, #135d654f, transparent 60%), #0c1020;
+  border: 1px solid #3d375d;
+  overflow: hidden;
+  margin: 0;
+}
+.personalize img { width: min(45%, 140px); height: auto; margin-bottom: 10px; }
+.personalize h3 { font-size: clamp(23px, 2.3vw, 35px); }
+.personalize p { font-weight: 400; color: #c4ccdf; font-size: 16px; max-width: 30ch; line-height: 1.5; }
+.personalize .button { margin-top: 8px; }
+.comparison .compare-selects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.compare-selects select { margin: 0; cursor: pointer; height: 45px; font-size: 15px; }
+@media (min-width: 761px) {
+  .products { grid-auto-flow: column; grid-template-rows: repeat(3, auto); }
+  .info > p { min-height: 3em; }
+  .pending { display: flex; flex-direction: column; justify-content: center; flex: 1; }
+  .pending li + li { margin-top: 20px; }
+}
+@media (min-width: 761px) and (max-width: 970px) {
+  .personalize .button { padding-inline: 10px; font-size: 14px; gap: 7px; }
+  .personalize .button .icon:last-child { display: none; }
+  .info > p { min-height: 4.5em; }
+}
+@media (max-width: 760px) {
+  .personalize { padding: 27px 18px; gap: 9px; }
+  .personalize img { width: 70px; margin: 0; }
+  .personalize p { font-size: 15px; }
+  .compare-selects select { padding-inline: 6px; font-size: 14px; }
+}
+@media (max-width: 580px) {
+  #detail tr { grid-template-columns: repeat(var(--compare-count, 3), minmax(0, 1fr)); }
+  .comparison .compare-selects { grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px; }
+  .compare-selects select { padding-block: 6px; font-size: 16px; height: 40px; }
 }
