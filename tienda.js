@@ -60,13 +60,23 @@ for (const order of orders) {
   link.setAttribute("aria-label", "Cotizar por WhatsApp " + order.name);
 }
 
-function quotePreview(order) {
+let previewPhoto;
+function quotePreview(order, detailsOnly) {
   const message = compose(order);
   document.getElementById("message").value = message;
   advisor.href = whatsapp + "?text=" + encodeURIComponent(message);
   if (viewingQuote) direct.href = advisor.href;
-  const image = document.getElementById("selected-image");
-  if (image.src !== order.photo.src) image.src = order.photo.src;
+  const amount = document.getElementById("selected-budget");
+  amount.hidden = !order.amount;
+  amount.textContent = "Presupuesto: S/ " + order.amount;
+  const extra = document.getElementById("selected-notes");
+  extra.hidden = !order.notes;
+  extra.textContent = "Detalles: " + order.notes;
+  if (detailsOnly) return;
+  if (previewPhoto !== order.photo) {
+    document.getElementById("selected-image").src = order.photo.src;
+    previewPhoto = order.photo;
+  }
   document.getElementById("selected-use").textContent = order.use;
   document.getElementById("selected-name").textContent = order.name;
   const rows = specEntries(order).map(([label, value]) => {
@@ -79,12 +89,6 @@ function quotePreview(order) {
     return row;
   });
   document.getElementById("selected-parts").replaceChildren(...rows);
-  const amount = document.getElementById("selected-budget");
-  amount.hidden = !order.amount;
-  amount.textContent = "Presupuesto: S/ " + order.amount;
-  const extra = document.getElementById("selected-notes");
-  extra.hidden = !order.notes;
-  extra.textContent = "Detalles: " + order.notes;
 }
 
 // Catálogo público de opciones, sin precios ni datos de compra.
@@ -208,7 +212,7 @@ function syncPlatform(parts) {
 const presets = new Map(orders.map(order => [order.id, order]));
 const drafts = new Map();
 const readParts = () => Object.fromEntries(inputs.map(el => [el.dataset.part, el.value]));
-function recordOrder() {
+function recordOrder(detailsOnly = false) {
   const base = presets.get(model.value);
   const category = ["Edición de video", "Streaming"].includes(usage.value) ? "Alto rendimiento" : usage.value;
   const picture = base || orders.find(order => order.use === category) || orders[0];
@@ -219,7 +223,7 @@ function recordOrder() {
     notes: notes.value.trim(), amount: budget.validity.valid ? budget.value : ""
   };
   drafts.set(model.value, draft);
-  quotePreview(draft);
+  quotePreview(draft, detailsOnly);
 }
 function loadDraft() {
   clearSearch();
@@ -335,7 +339,7 @@ quote.action = whatsapp;
 quote.hidden = false;
 loadDraft();
 quote.addEventListener("input", e => {
-  if (e.target === budget || e.target === notes) recordOrder();
+  if (e.target === budget || e.target === notes) recordOrder(true);
 });
 quote.addEventListener("change", e => {
   if (e.target === model) return loadDraft();
@@ -343,7 +347,7 @@ quote.addEventListener("change", e => {
   if ([controls.case, controls.gpu, controls.platform, controls.cpu].includes(e.target)) syncPower(controls.psu.value);
   if (e.target !== search) recordOrder();
 });
-quote.addEventListener("submit", recordOrder);
+quote.addEventListener("submit", () => recordOrder());
 document.getElementById("reset-pc").addEventListener("click", () => {
   drafts.delete(model.value);
   loadDraft();
@@ -398,9 +402,20 @@ function markSection() {
   direct.href = viewingQuote ? advisor.href : whatsapp;
   current = index;
 }
-window.addEventListener("scroll", markSection, {passive: true});
-window.addEventListener("resize", markSection);
+let pendingFrame = false;
+function requestSectionUpdate() {
+  if (pendingFrame) return;
+  pendingFrame = true;
+  requestAnimationFrame(() => {
+    pendingFrame = false;
+    markSection();
+  });
+}
+window.addEventListener("scroll", requestSectionUpdate, {passive: true});
+window.addEventListener("resize", requestSectionUpdate);
+// Un enlace del menú puede llevar directamente al cotizador, incluso al volver atrás.
 window.addEventListener("hashchange", markSection);
+window.addEventListener("pageshow", markSection);
 markSection();
 
 const dialog = document.getElementById("detail");
@@ -411,11 +426,13 @@ function showDetail(title, mode, ...content) {
   dialog.className = mode;
   body.replaceChildren(...content);
   dialog.showModal();
+  dialog.scrollTop = 0;
 }
 
 function showProduct(product) {
   const title = product.querySelector("h3").textContent;
   const image = product.querySelector("img").cloneNode();
+  image.loading = "eager";
   const note = document.querySelector("#pcs .note").cloneNode(true);
   const link = product.querySelector(".consult").cloneNode(true);
   showDetail(title, "photo", image, note, link);
@@ -423,7 +440,7 @@ function showProduct(product) {
 
 // En celular se ve una familia a la vez. En escritorio cada columna se lee de arriba abajo.
 const families = document.querySelector(".families");
-const pcSection = document.getElementById("pcs");
+const grid = document.getElementById("equipos");
 const familyButtons = [...families.querySelectorAll("button")];
 const mobile = matchMedia("(max-width: 760px)");
 let activeFamily = familyButtons[0].dataset.family;
@@ -438,11 +455,16 @@ function filterCatalog() {
 }
 for (const button of familyButtons) {
   button.addEventListener("click", () => {
+    if (activeFamily === button.dataset.family) return;
+    // Al cambiar de categoría, el selector debe quedarse debajo de la cabecera.
+    const pinned = grid.getBoundingClientRect().top < families.getBoundingClientRect().bottom - 1;
     activeFamily = button.dataset.family;
     filterCatalog();
-    if (pcSection.getBoundingClientRect().top < topbar.offsetHeight - 2) {
-      pcSection.scrollIntoView({block: "start"});
+    if (pinned) {
+      const delta = grid.getBoundingClientRect().top - topbar.offsetHeight - families.offsetHeight;
+      window.scrollBy(0, delta);
     }
+    requestSectionUpdate();
   });
 }
 mobile.addEventListener?.("change", filterCatalog);
@@ -526,5 +548,7 @@ if (typeof dialog.showModal === "function") {
   dialog.addEventListener("click", event => {
     if (event.target === dialog) dialog.close();
   });
-  dialog.addEventListener("close", () => body.replaceChildren());
+  dialog.addEventListener("close", () => {
+    if (!dialog.open) body.replaceChildren();
+  });
 }

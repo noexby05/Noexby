@@ -1,0 +1,46 @@
+// Genera la página estática para GitHub Pages. Requiere Node.js y ImageMagick 7.
+// Desde el repositorio: node _src/build.mjs
+import {readFileSync, writeFileSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
+
+const root = new URL("../", import.meta.url);
+const read = file => readFileSync(new URL(file, root), "utf8");
+const dataURI = (mime, bytes) => "data:" + mime + ";base64," + bytes.toString("base64");
+const asset = (path, mime) => dataURI(mime, readFileSync(new URL(path, root)));
+
+// El catálogo usa copias ligeras. Se conservan los archivos de alta resolución en assets.
+const copies = new Map();
+function image(path) {
+  if (!copies.has(path)) {
+    const [size, quality] = {
+      "assets/pc-noexby.webp": [1200, 83],
+      "assets/noexby.png": [120, 90],
+      "assets/graficas.webp": [400, 82],
+      "assets/fuente.webp": [400, 82]
+    }[path] || [512, 82];
+    const bytes = execFileSync("magick", [
+      fileURLToPath(new URL(path, root)), "-strip", "-resize", size + "x" + size + ">",
+      "-quality", String(quality), "-define", "webp:method=6", "webp:-"
+    ]);
+    copies.set(path, dataURI("image/webp", bytes));
+  }
+  return copies.get(path);
+}
+
+const css = read("tienda.css").replace(/url\(["']?(assets\/[\w.-]+)["']?\)/g, (_, path) => {
+  const mime = path.endsWith(".woff") ? "font/woff" : "image/svg+xml";
+  return 'url("' + asset(path, mime) + '")';
+});
+const js = read("tienda.js");
+const output = read("_src/index.html")
+  .replace("<!doctype html>", "<!doctype html>\n<!-- Generado con node _src/build.mjs. Editar _src/index.html, tienda.css y tienda.js. -->")
+  .replace('href="assets/icono.png"', () => 'href="' + asset("assets/icono.png", "image/png") + '"')
+  .replace(/<img src="(assets\/[\w.-]+)"/g, (_, path) =>
+    '<img data-original="' + path + '" src="' + image(path) + '"')
+  .replace("/* TIENDA_CSS */", () => "\n" + css)
+  .replace("/* TIENDA_JS */", () => "\n" + js);
+if (/(?:src|href)="assets\/|url\(["']?assets\/|TIENDA_(?:CSS|JS)/.test(output) ||
+    !output.includes(js) || !output.includes(css)) throw Error("Quedan recursos sin integrar");
+writeFileSync(new URL("index.html", root), output);
+console.log("index.html", Buffer.byteLength(output), "bytes");
