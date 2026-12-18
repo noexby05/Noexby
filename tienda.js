@@ -6,11 +6,6 @@ const advisor = document.querySelector(".advisor");
 const whatsapp = direct.href;
 let viewingQuote = false;
 const saludo = "Hola Jeremy, vengo de NOEXBY.";
-for (const link of document.querySelectorAll("[data-message]")) {
-  const message = saludo + " " + link.dataset.message;
-  link.href = whatsapp + "?text=" + encodeURIComponent(message);
-}
-
 const products = [...document.querySelectorAll(".product")];
 const quote = document.getElementById("quote-form");
 const model = document.getElementById("modelo");
@@ -27,11 +22,28 @@ const partNames = Object.fromEntries(inputs.map(node => [
 const orders = products.map(card => ({
   card, id: card.dataset.model, name: card.querySelector("h3").textContent.trim(),
   photo: card.querySelector("img"), use: card.querySelector(".tag").textContent.trim(),
+  description: card.querySelector(".info > p").textContent,
   parts: Object.freeze(Object.fromEntries([...card.querySelectorAll("[data-spec]")].map(row =>
     [row.dataset.spec, row.querySelector("dd").textContent.trim()])))
 }));
+// Propuestas editables del cotizador. No implican existencias ni un precio de venta.
+const economy = [
+  {
+    id: "oficina-economica", name: "Oficina económica", use: "Trabajo de oficina", photo: orders[0].photo,
+    description: "Para documentos, clases y navegación. El procesador incluye gráficos, así que puedes prescindir de una tarjeta dedicada.",
+    parts: {cpu: "Ryzen 5 4600G", cpuState: "Seminuevo (de segunda)", board: "A520M", ram: "8 GB DDR4",
+      speed: "2666 MHz", disk: "SSD NVMe de 256 GB", gpu: "Radeon integrados", case: "Mesh de 1 ventilador", psu: "500 W 80+ Bronze"}
+  },
+  {
+    id: "gaming-economica", name: "Gaming económica", use: "Gaming", photo: orders[3].photo,
+    description: "Para empezar con juegos ligeros. La GTX 1050 Ti se encarga de los gráficos y los 16 GB de RAM permiten usar varias aplicaciones.",
+    parts: {cpu: "Core i3-10100F", cpuState: "Seminuevo (de segunda)", board: "H510M", ram: "16 GB DDR4",
+      speed: "2666 MHz", disk: "SSD NVMe de 500 GB", gpu: "GTX 1050 Ti 4 GB", case: "Blanco o negro, 3 ventiladores", psu: "550 W 80+ Bronze"}
+  }
+];
+const computers = [...orders, ...economy];
 partNames.pending = "Componentes";
-const orderedParts = ["pending", "platform", "cpu", "board", "ram", "speed", "disk", "condition", "gpu", "case", "psu", "cooler"];
+const orderedParts = ["pending", "platform", "cpu", "cpuState", "board", "ram", "speed", "disk", "condition", "gpu", "case", "psu", "cooler"];
 const specEntries = order => orderedParts.filter(key => order.parts[key])
   .map(key => [partNames[key], order.parts[key]]);
 
@@ -45,7 +57,7 @@ function compose(order) {
     "",
     ...(order.parts.pending ? [] : ["Componentes solicitados"]),
     ...specEntries(order).map(([label, value]) => "• " + label + ": " + value),
-    ...(order.parts.pending ? ["Uso: " + order.card.querySelector(".info > p").textContent] : []),
+    ...(order.parts.pending ? ["Uso: " + order.description] : []),
     "",
     ...(order.amount ? ["Presupuesto: S/ " + order.amount] : []),
     ...(order.notes ? ["Detalles: " + order.notes] : []),
@@ -53,8 +65,9 @@ function compose(order) {
   ].join("\n");
 }
 
-for (const order of orders) {
+for (const order of computers) {
   model.add(new Option(order.name, order.id));
+  if (!order.card) continue;
   const link = order.card.querySelector(".consult");
   link.href = whatsapp + "?text=" + encodeURIComponent(compose(order));
   link.setAttribute("aria-label", "Cotizar por WhatsApp " + order.name);
@@ -84,7 +97,7 @@ function quotePreview(order, detailsOnly) {
     const term = document.createElement("dt");
     const detail = document.createElement("dd");
     term.textContent = label;
-    detail.textContent = value;
+    appendValue(detail, value, order.parts.cpuState);
     row.append(term, detail);
     return row;
   });
@@ -117,6 +130,7 @@ const platforms = {
   "Intel LGA 1700 DDR4": {...intel1700, memory: "DDR4"},
   "Intel LGA 1700 DDR5": {...intel1700, memory: "DDR5"}
 };
+const capacities = ["8 GB", "16 GB", "16 GB (2×8)", "32 GB", "32 GB (2×16)", "64 GB"];
 const speeds = {DDR4: [2400, 2666, 3000, 3200], DDR5: [4800, 5600]};
 const graphics = {
   "NVIDIA GeForce GTX": [
@@ -175,6 +189,10 @@ function syncPlatform(parts) {
   const key = controls.platform.value;
   const note = document.getElementById("compatibility");
   const waiting = key === pending;
+  const state = controls.cpuState;
+  const hadPendingCPU = state.disabled;
+  state.disabled = waiting;
+  if (waiting) state.value = "Por confirmar";
   for (const input of [controls.cpu, controls.board, controls.ram, controls.speed]) input.disabled = waiting;
   if (waiting) {
     for (const input of [controls.cpu, controls.board, controls.ram]) options(input, [pending]);
@@ -189,9 +207,12 @@ function syncPlatform(parts) {
   const {cpus, boards, memory} = platforms[key];
   options(controls.cpu, [pending, ...cpus], parts.cpu, cpus[0]);
   const cpu = controls.cpu.value;
+  state.disabled = cpu === pending;
+  if (state.disabled) state.value = "Por confirmar";
+  else if (hadPendingCPU || parts.cpuState === undefined) state.value = "Seminuevo (de segunda)";
   const matched = boards.filter(board => supportsBoard(cpu, board));
   options(controls.board, [pending, ...matched], parts.board, pending);
-  const capacities = ["8 GB", "16 GB", "16 GB (2×8)", "32 GB", "32 GB (2×16)", "64 GB"];
+
   const previous = (parts.ram || "").replace(/ DDR[45]$/, "");
   if (controls.ram.dataset.generation !== memory) {
     controls.ram.dataset.generation = memory;
@@ -209,7 +230,7 @@ function syncPlatform(parts) {
     (cpu === pending || canUseInternal ? "." : ". Este procesador necesita una gráfica dedicada.");
 }
 
-const presets = new Map(orders.map(order => [order.id, order]));
+const presets = new Map(computers.map(order => [order.id, order]));
 const drafts = new Map();
 const readParts = () => Object.fromEntries(inputs.map(el => [el.dataset.part, el.value]));
 function recordOrder(detailsOnly = false) {
@@ -242,7 +263,7 @@ function loadDraft() {
     Object.keys(platforms).find(key => platforms[key].cpus.includes(parts.cpu)) || "Ryzen AM4";
   options(controls.platform, keys, platform);
   syncPlatform(parts);
-  for (const key of ["case", "condition", "cooler", "disk"]) {
+  for (const key of ["case", "condition", "cooler", "disk", "cpuState"]) {
     const el = controls[key];
     el.value = parts[key] || "";
     if (el.selectedIndex < 0) el.selectedIndex = 0;
@@ -337,12 +358,14 @@ finder.addEventListener("keydown", e => {
 
 quote.action = whatsapp;
 quote.hidden = false;
-loadDraft();
 quote.addEventListener("input", e => {
   if (e.target === budget || e.target === notes) recordOrder(true);
 });
 quote.addEventListener("change", e => {
-  if (e.target === model) return loadDraft();
+  if (e.target === model) {
+    history.replaceState(history.state, "", "#contacto/" + model.value);
+    return loadDraft();
+  }
   if (e.target === controls.platform || e.target === controls.cpu) syncPlatform(readParts());
   if ([controls.case, controls.gpu, controls.platform, controls.cpu].includes(e.target)) syncPower(controls.psu.value);
   if (e.target !== search) recordOrder();
@@ -357,7 +380,6 @@ const topbar = document.querySelector(".topbar");
 const toggle = document.querySelector(".menu-toggle");
 const menu = document.getElementById("menu");
 const links = [...menu.querySelectorAll("a")];
-const sections = links.map(link => document.querySelector(link.hash));
 toggle.hidden = false;
 
 function setMenu(open) {
@@ -382,42 +404,6 @@ document.addEventListener("keydown", event => {
 });
 matchMedia("(max-width: 970px)").addEventListener?.("change", () => setMenu(false));
 
-let current = -1;
-function markSection() {
-  const cutoff = topbar.offsetHeight + 65;
-  let index = 0;
-  sections.forEach((section, i) => {
-    if (section.getBoundingClientRect().top <= cutoff) index = i;
-  });
-  if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2) {
-    // En pantallas altas, dos enlaces pueden llevar al mismo final de página.
-    const target = links.findIndex(link => link.hash === location.hash);
-    const atAnchor = target >= 0 && sections[target].getBoundingClientRect().top >= topbar.offsetHeight - 2;
-    index = atAnchor ? target : links.length - 1;
-  }
-  if (current === index) return;
-  if (current !== -1) links[current].removeAttribute("aria-current");
-  links[index].setAttribute("aria-current", "location");
-  viewingQuote = sections[index].contains(quote);
-  direct.href = viewingQuote ? advisor.href : whatsapp;
-  current = index;
-}
-let pendingFrame = false;
-function requestSectionUpdate() {
-  if (pendingFrame) return;
-  pendingFrame = true;
-  requestAnimationFrame(() => {
-    pendingFrame = false;
-    markSection();
-  });
-}
-window.addEventListener("scroll", requestSectionUpdate, {passive: true});
-window.addEventListener("resize", requestSectionUpdate);
-// Un enlace del menú puede llevar directamente al cotizador, incluso al volver atrás.
-window.addEventListener("hashchange", markSection);
-window.addEventListener("pageshow", markSection);
-markSection();
-
 const dialog = document.getElementById("detail");
 const body = document.getElementById("detail-body");
 
@@ -429,15 +415,6 @@ function showDetail(title, mode, ...content) {
   dialog.scrollTop = 0;
 }
 
-function showProduct(product) {
-  const title = product.querySelector("h3").textContent;
-  const image = product.querySelector("img").cloneNode();
-  image.loading = "eager";
-  const note = document.querySelector("#pcs .note").cloneNode(true);
-  const link = product.querySelector(".consult").cloneNode(true);
-  showDetail(title, "photo", image, note, link);
-}
-
 // En celular se ve una familia a la vez. En escritorio cada columna se lee de arriba abajo.
 const families = document.querySelector(".families");
 const grid = document.getElementById("equipos");
@@ -445,12 +422,13 @@ const familyButtons = [...families.querySelectorAll("button")];
 const mobile = matchMedia("(max-width: 760px)");
 let activeFamily = familyButtons[0].dataset.family;
 function filterCatalog() {
-  families.hidden = !mobile.matches;
+  const home = document.body.classList.contains("home");
+  families.hidden = home || !mobile.matches;
   for (const button of familyButtons) {
     button.setAttribute("aria-pressed", String(activeFamily === button.dataset.family));
   }
   for (const product of products) {
-    product.hidden = mobile.matches && product.dataset.family !== activeFamily;
+    product.hidden = home ? !product.dataset.model.endsWith("-1") : mobile.matches && product.dataset.family !== activeFamily;
   }
 }
 for (const button of familyButtons) {
@@ -464,11 +442,10 @@ for (const button of familyButtons) {
       const delta = grid.getBoundingClientRect().top - topbar.offsetHeight - families.offsetHeight;
       window.scrollBy(0, delta);
     }
-    requestSectionUpdate();
+    remember();
   });
 }
 mobile.addEventListener?.("change", filterCatalog);
-filterCatalog();
 
 // En lugar de comprimir ocho fichas en una tabla, el cliente elige hasta tres.
 function compareModels() {
@@ -497,7 +474,11 @@ function compareModels() {
     rows.replaceChildren();
     const names = head.insertRow();
     label(names, "Modelo", "col");
-    for (const {card,name} of chosen) label(names, name, "col").className = card.classList[1];
+    for (const {card, name, url} of chosen) {
+      const heading = label(names, "", "col");
+      heading.className = card.classList[1];
+      heading.append(anchor(url, name + " ↗"));
+    }
     const fields = orderedParts.filter(key => key !== "pending" && chosen.some(order => order.parts[key]));
     if (!fields.length) fields.push("pending");
     for (const key of fields) {
@@ -534,16 +515,6 @@ if (typeof dialog.showModal === "function") {
   const compare = document.querySelector(".compare");
   compare.hidden = false;
   compare.addEventListener("click", compareModels);
-  for (const product of products) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "zoom";
-    button.setAttribute("aria-haspopup", "dialog");
-    button.setAttribute("aria-label", "Ampliar imagen de " + product.querySelector("h3").textContent);
-    button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#expand"/></svg>';
-    button.addEventListener("click", () => showProduct(product));
-    product.querySelector(".shot").append(button);
-  }
   dialog.querySelector(".close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", event => {
     if (event.target === dialog) dialog.close();
@@ -552,3 +523,293 @@ if (typeof dialog.showModal === "function") {
     if (!dialog.open) body.replaceChildren();
   });
 }
+
+// Las fichas y el buscador comparten las opciones del cotizador.
+const byId = id => document.getElementById(id);
+const element = (tag, text, cls) => {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  return node;
+};
+function anchor(href, text, cls) {
+  const link = element("a", text, cls);
+  link.href = href;
+  return link;
+}
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const use = document.createElementNS(svg.namespaceURI, "use");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", "#" + name);
+  svg.append(use);
+  return svg;
+}
+const slug = text => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const fold = text => slug(text).replaceAll("-", "");
+const groups = {
+  graficas: {title: "Tarjetas gráficas", key: "gpu"},
+  fuentes: {title: "Fuentes de poder", key: "psu"},
+  procesadores: {title: "Procesadores para tu PC", key: "cpu"},
+  placas: {title: "Placas madre", key: "board"},
+  memoria: {title: "Memorias RAM", key: "ram"},
+  almacenamiento: {title: "Almacenamiento", key: "disk"},
+  cases: {title: "Cases", key: "case"},
+  refrigeracion: {title: "Refrigeración", key: "cooler"}
+};
+const standalone = [...document.querySelectorAll(".part")];
+for (const [i, part] of standalone.entries()) {
+  const group = i ? "fuentes" : "graficas";
+  part.href = "#componentes/" + group;
+  part.removeAttribute("target");
+  part.querySelector("span").firstChild.textContent = "Ver modelos ";
+}
+const otherParts = element("div", "", "part-groups");
+for (const [code, group] of Object.entries(groups).slice(2)) {
+  otherParts.append(anchor("#componentes/" + code, group.title + " →"));
+}
+byId("componentes").append(element("h2", "Para tu PC armada"), element("p",
+  "Explora las piezas que puedes incluir en una cotización de PC completa.", "hint"), otherParts);
+
+const pieces = new Map();
+const linksByName = new Map();
+function addPiece(key, name, specs, photo, description) {
+  const id = slug(name);
+  const url = "#pieza/" + id;
+  pieces.set(id, {id, key, name, specs, photo, description, url, kind: partNames[key]});
+  linksByName.set(name, url);
+}
+for (const [brand, list] of Object.entries(graphics)) {
+  for (const name of list) addPiece("gpu", name, [
+    ["Familia", brand], ["Memoria de video", name.match(/\d+ GB$/)[0]], ["Tipo", "Tarjeta dedicada"]
+  ], standalone[0].querySelector("img"), "Indica qué fuente y case tienes para revisar los conectores y el espacio disponible.");
+}
+for (const name of psuOptions.filter(val => /^\d/.test(val))) {
+  addPiece("psu", name, [["Potencia", name.split(" 80")[0]], ["Eficiencia", "80+ " + name.split(" ")[3]],
+    ["Modelo exacto", "Por confirmar"]], standalone[1].querySelector("img"),
+    "Cuéntanos qué procesador y tarjeta gráfica usas para revisar la potencia y las conexiones.");
+}
+for (const {key, value} of catalog) {
+  if (key === "gpu" || linksByName.has(value)) continue;
+  const matches = catalog.filter(row => row.value === value);
+  const specs = [["Plataforma", matches[0].platform.replace(/ DDR[45]$/, "")],
+    ["Memoria", matches.map(row => platforms[row.platform].memory).join(" o ")]];
+  if (key === "cpu") specs.push(["Gráficos", hasGraphics(value) ? integrated : "Requiere gráfica dedicada"],
+    ["Estado del procesador", "Seminuevo (de segunda)"]);
+  addPiece(key, value, specs);
+}
+for (const type of Object.keys(speeds)) {
+  for (const size of capacities) addPiece("ram", size + " " + type, [["Capacidad", size], ["Generación", type]]);
+}
+for (const key of ["disk", "case", "cooler"]) {
+  for (const {value} of controls[key].options) {
+    if (!value || value === pending) continue;
+    const specs = [["Categoría", partNames[key]]];
+    if (key === "disk") specs.push(["Capacidad", value.split(" de ")[1]]);
+    if (key === "case") specs.push(["Fuente", value.endsWith("con fuente") ? "Incluida" : "Se elige aparte"]);
+    addPiece(key, value, specs);
+  }
+}
+function appendValue(parent, value, preference) {
+  let url = linksByName.get(value);
+  if (preference && pieces.get(slug(value))?.key === "cpu") {
+    if (preference === "Nuevo") url += "/nuevo";
+    if (preference === "Por confirmar") url += "/por-confirmar";
+  }
+  parent.append(url ? anchor(url, value + " ↗") : value);
+}
+for (const pc of computers) {
+  pc.url = "#pc/" + pc.id;
+  pc.kind = pc.use;
+  pc.specs = specEntries(pc);
+  if (!pc.card) continue;
+  const title = anchor(pc.url, pc.name);
+  title.append(element("small", "Ver ficha ↗"));
+  pc.card.querySelector("h3").replaceChildren(title);
+}
+function tile(item) {
+  const link = anchor(item.url, "", "tile");
+  const copy = element("div");
+  const sub = item.parts
+    ? [item.parts.cpu, item.parts.ram, item.parts.gpu].filter(Boolean).join(" · ") || item.description
+    : item.kind;
+  copy.append(element("strong", item.name), element("small", sub));
+  if (item.parts) {
+    const thumb = item.photo.cloneNode();
+    thumb.alt = "";
+    link.append(thumb);
+  } else {
+    link.append(icon(item.key === "psu" ? "bolt" : "chip"));
+  }
+  link.append(copy, icon("out"));
+  return link;
+}
+byId("economicas").hidden = false;
+byId("economicas").querySelector(".tiles").append(...economy.map(tile));
+
+const searchIndex = [...computers, ...pieces.values()].map(item => ({
+  item, text: fold([item.parts ? "PC" : "", item.name, item.kind, item.description, ...item.specs.flat()].join(" "))
+}));
+const query = byId("query");
+let groupFilter;
+function renderResults() {
+  const words = query.value.trim().split(/\s+/).map(fold).filter(Boolean);
+  const matches = searchIndex.filter(({item, text}) =>
+    (!groupFilter || item.key === groupFilter.key) && words.every(word => text.includes(word)));
+  byId("count").textContent = matches.length === 1 ? "1 resultado" : matches.length + " resultados";
+  const list = byId("matches");
+  list.replaceChildren(...matches.map(({item}) => tile(item)));
+  if (!matches.length) {
+    list.append(element("p", "Prueba con otro modelo o consulta por la pieza que buscas.", "hint"),
+      anchor("#contacto", "Pedir una PC a medida →", "return-link"));
+  }
+}
+query.addEventListener("input", renderResults);
+
+function fillDetail(item, variant) {
+  const isPC = Boolean(item.parts);
+  const separate = item.key === "gpu" || item.key === "psu";
+  byId("kind").textContent = (isPC ? "NOEXBY  /  " : "") + item.kind;
+  byId("item-title").textContent = item.name;
+  byId("summary").textContent = item.description || "Disponible como opción para el armado de una PC completa. La compatibilidad depende de la configuración final.";
+  const condition = variant === "nuevo" ? "Nuevo" : variant === "por-confirmar" ? "Por confirmar" : "Seminuevo (de segunda)";
+  byId("specs").replaceChildren(...item.specs.map(([label, value]) => {
+    if (item.key === "cpu" && label === partNames.cpuState) value = condition;
+    const row = element("div");
+    const dd = element("dd");
+    if (isPC) appendValue(dd, value);
+    else dd.textContent = value;
+    row.append(element("dt", label), dd);
+    return row;
+  }));
+  const guide = item.card?.querySelector(".pending");
+  byId("guidance").replaceChildren(...(guide ? [guide.cloneNode(true)] : []));
+  const related = byId("related");
+  related.replaceChildren();
+  const matches = isPC || (item.key === "cpu" && variant) ? [] :
+    computers.filter(pc => pc.parts[item.key] === item.name);
+  related.hidden = !matches.length;
+  if (matches.length) {
+    const tiles = element("div", "", "tiles");
+    tiles.append(...matches.map(tile));
+    related.append(element("h2", "PCs con esta pieza"), tiles);
+  }
+  const message = isPC ? compose(item) : [saludo,
+    separate ? "Quiero cotizar por separado" : "Quiero cotizar una PC armada con",
+    item.kind.toLowerCase() + " " + item.name + (item.key === "cpu" ? ", " + condition.toLowerCase() + "." : "."),
+    "¿Me confirmas el precio en soles y la disponibilidad?"].join(" ");
+  const inquire = byId("inquire");
+  direct.href = inquire.href = whatsapp + "?text=" + encodeURIComponent(message);
+  const tailor = byId("tailor");
+  tailor.hidden = !isPC;
+  if (isPC) tailor.href = "#contacto/" + item.id;
+  const visual = byId("visual");
+  visual.replaceChildren();
+  if (item.photo) {
+    const image = item.photo.cloneNode();
+    image.loading = "eager";
+    const zoom = element("button", "", "portrait");
+    zoom.setAttribute("aria-label", "Ampliar imagen referencial de " + item.name);
+    zoom.append(image);
+    const note = element("p", "Imagen referencial", "note");
+    if (typeof dialog.showModal === "function") {
+      zoom.append(icon("expand"));
+      zoom.onclick = () => {
+        const contact = inquire.cloneNode(true);
+        contact.removeAttribute("id");
+        showDetail(item.name, "photo", image.cloneNode(), note.cloneNode(true), contact);
+      };
+    } else zoom.disabled = true;
+    visual.append(zoom, note);
+  } else {
+    const mark = element("div", "", "chip-card");
+    mark.append(icon("chip"), element("strong", item.kind), element("small", "NOEXBY"));
+    visual.append(mark);
+  }
+  byId("copy-link").textContent = "Copiar enlace";
+  byId("share-url").hidden = true;
+}
+byId("copy-link").onclick = async () => {
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    if (location.href === url) byId("copy-link").textContent = "Enlace copiado ✓";
+  } catch {
+    const input = byId("share-url");
+    input.hidden = false;
+    input.value = url;
+    input.select();
+  }
+};
+
+// Navegación local con enlaces directos compatibles con GitHub Pages.
+const main = byId("principal");
+main.tabIndex = -1;
+const mainTitle = document.title;
+const band = document.querySelector(".pc-band");
+const sections = [byId("inicio"), band, byId("contacto"), byId("componentes"), byId("nosotros"), byId("listado"), byId("ficha")];
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+function remember() {
+  history.replaceState({...history.state, y: scrollY, family: activeFamily, query: query.value, model: model.value}, "");
+}
+function route() {
+  if (dialog.open) dialog.close();
+  setMenu(false);
+  const [view, id, variant] = location.hash.slice(1).split("/");
+  const item = view === "pc" ? presets.get(id) : view === "pieza" ? pieces.get(id) : null;
+  groupFilter = view === "componentes" && Object.prototype.hasOwnProperty.call(groups, id) ? groups[id] : null;
+  const listing = groupFilter || view === "busqueda";
+  const page = item ? (item.parts ? "pcs" : "componentes") :
+    view === "busqueda" || links.some(a => a.hash === "#" + view) ? view : "inicio";
+  const state = history.state || {};
+  const home = page === "inicio";
+  document.body.classList.toggle("home", home);
+  const section = item ? byId("ficha") : listing ? byId("listado") : page === "pcs" ? band : byId(page);
+  for (const el of sections) el.hidden = el !== section && !(home && el === band);
+  viewingQuote = page === "contacto";
+  direct.href = whatsapp;
+  activeFamily = state.family || activeFamily;
+  filterCatalog();
+  byId("more").hidden = !home;
+  for (const a of links) {
+    if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  const back = section.querySelector(".return-link");
+  if (back) {
+    back.href = state.from || (item ? "#" + page : groupFilter ? "#componentes" : "#inicio");
+    back.textContent = state.from ? "← Volver" : "← " + (item ? (item.parts ? "PCs armadas" : "Componentes") :
+      groupFilter ? "Componentes" : "Inicio");
+  }
+  if (item) fillDetail(item, variant);
+  if (listing) {
+    byId("list-title").textContent = groupFilter?.title || "Buscar en NOEXBY";
+    query.placeholder = groupFilter ? "Filtra por modelo o característica" : "Busca una PC o un componente";
+    query.value = state.query || "";
+    renderResults();
+  }
+  if (viewingQuote) {
+    model.value = presets.has(id) || id === "custom" ? id : state.model || model.value;
+    loadDraft();
+  }
+  document.title = home ? mainTitle : (item?.name || section.querySelector("h2").textContent) + " | NOEXBY";
+  main.focus({preventScroll: true});
+  window.scrollTo({top: state.y || 0, behavior: "instant"});
+}
+document.addEventListener("click", event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  if (link.classList.contains("skip")) { main.focus(); return window.scrollTo(0, 0); }
+  if (link.classList.contains("return-link") && history.state?.from) return history.back();
+  const from = location.hash || "#inicio";
+  if (link.hash !== from) {
+    remember();
+    history.pushState({from}, "", link.hash);
+  } else history.replaceState({...history.state, y: 0}, "");
+  route();
+});
+window.addEventListener("popstate", route);
+route();

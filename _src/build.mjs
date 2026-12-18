@@ -14,11 +14,11 @@ const copies = new Map();
 function image(path) {
   if (!copies.has(path)) {
     const [size, quality] = {
-      "assets/pc-noexby.webp": [1200, 83],
-      "assets/noexby.png": [120, 90],
-      "assets/graficas.webp": [400, 82],
-      "assets/fuente.webp": [400, 82]
-    }[path] || [512, 82];
+      "assets/pc-noexby.webp": [1120, 76],
+      "assets/noexby.png": [100, 84],
+      "assets/graficas.webp": [400, 77],
+      "assets/fuente.webp": [400, 77]
+    }[path] || [448, 76];
     const bytes = execFileSync("magick", [
       fileURLToPath(new URL(path, root)), "-strip", "-resize", size + "x" + size + ">",
       "-quality", String(quality), "-define", "webp:method=6", "webp:-"
