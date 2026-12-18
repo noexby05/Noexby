@@ -1100,3 +1100,46 @@ main:focus { outline: none; }
   #query { padding-left: 38px; font-size: 16px; }
   .find-box .icon { left: 10px; }
 }
+
+/* Venta individual y componentes para armar una PC */
+#componentes { padding-top: clamp(24px, 4vw, 55px); }
+.solo-gpu { display: grid; grid-template-columns: minmax(220px,32%) 1fr; align-items: center; overflow: hidden; border: 1px solid #245261; border-radius: 18px; background: linear-gradient(112deg,#07121c 32%,#132935 72%,#142437); }
+.solo-gpu img { display: block; width: 100%; height: 100%; max-height: 280px; object-fit: contain; background: #05090f; }
+.solo-gpu div { padding: clamp(18px,3vw,36px); }
+.availability { color: var(--green); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.solo-gpu h3 { font-size: clamp(24px,2.5vw,36px); margin-block: 3px; }
+.solo-gpu p { color: #c2cedc; max-width: 59ch; }
+.go { display: inline-block; margin-top: 14px; color: var(--cyan); font-weight: 700; }
+#componentes > h2 { margin-top: clamp(32px,4vw,52px); }
+#part-groups { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 15px; margin-top: 24px; }
+.component-card { display: grid; grid-template-columns: clamp(70px,7.3vw,99px) 1fr auto; gap: 14px; align-items: center; padding: 13px; background: linear-gradient(112deg,#151b2c,#0d1321); border: 1px solid #293548; border-radius: 14px; }
+.component-card h3 { font-size: clamp(18px,1.48vw,22px); line-height: 1.2; letter-spacing: -.035em; }
+.component-card small { display: block; color: var(--muted); margin-top: 5px; font-size: 14px; }
+.component-card .icon { color: var(--cyan); width: 17px; height: 17px; }
+.component-card:hover, .solo-gpu:hover { border-color: var(--cyan); }
+.reference { background: #fff; object-fit: contain; padding: 6%; }
+.component-card img { width: 100%; aspect-ratio: 1; border-radius: 10px; }
+.tile img { object-fit: contain; flex: none; }
+.tile img.reference { padding: 4px; }
+.portrait:has(.reference) { background: white; }
+.portrait:has(.reference) .icon { color: #202943; }
+.portrait img.reference { padding: 9%; }
+.included { border-left: 3px solid #b58bef; padding: 9px 14px; margin-bottom: 18px; color: #d8cbff; background: #231e37; font-size: 15px; }
+#list-access { margin-bottom: 16px; color: #c0bcfa; }
+.intro .button { margin-top: 25px; }
+#nosotros { row-gap: 30px; }
+@media (max-width: 1120px) {
+  #part-groups { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  #part-groups { grid-template-columns: minmax(0,1fr); gap: 10px; margin-top: 16px; }
+  .component-card { padding: 11px; grid-template-columns: 66px 1fr auto; gap: 12px; }
+  .component-card small { font-size: 13px; }
+  .solo-gpu { grid-template-columns: 1fr; }
+  .solo-gpu img { height: 160px; }
+  .solo-gpu p { font-size: 14px; }
+  .solo-gpu div { padding: 16px 19px 18px; }
+  .go { margin-top: 10px; }
+  .portrait img.reference { padding: 4%; }
+  #part-groups + p { text-align: left; }
+}

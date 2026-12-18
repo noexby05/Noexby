@@ -1,6 +1,6 @@
 // Genera la página estática para GitHub Pages. Requiere Node.js y ImageMagick 7.
 // Desde el repositorio: node _src/build.mjs
-import {readFileSync, writeFileSync} from "node:fs";
+import {readFileSync, readdirSync, writeFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 
@@ -13,7 +13,7 @@ const asset = (path, mime) => dataURI(mime, readFileSync(new URL(path, root)));
 const copies = new Map();
 function image(path) {
   if (!copies.has(path)) {
-    const [size, quality] = {
+    const [size, quality] = path.startsWith("assets/piezas/") ? [128, 69] : {
       "assets/pc-noexby.webp": [1120, 76],
       "assets/noexby.png": [100, 84],
       "assets/graficas.webp": [400, 77],
@@ -32,7 +32,10 @@ const css = read("tienda.css").replace(/url\(["']?(assets\/[\w.-]+)["']?\)/g, (_
   const mime = path.endsWith(".woff") ? "font/woff" : "image/svg+xml";
   return 'url("' + asset(path, mime) + '")';
 });
-const js = read("tienda.js");
+const thumbnails = Object.fromEntries(readdirSync(new URL("assets/piezas/", root))
+  .filter(name => name.endsWith(".webp")).sort()
+  .map(name => [name.slice(0, -5), image("assets/piezas/" + name)]));
+const js = read("tienda.js").replace("/* FOTOS_PIEZAS */ {}", () => JSON.stringify(thumbnails));
 const output = read("_src/index.html")
   .replace("<!doctype html>", "<!doctype html>\n<!-- Generado con node _src/build.mjs. Editar _src/index.html, tienda.css y tienda.js. -->")
   .replace('href="assets/icono.png"', () => 'href="' + asset("assets/icono.png", "image/png") + '"')

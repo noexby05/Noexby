@@ -5,7 +5,7 @@ const direct = document.getElementById("directo");
 const advisor = document.querySelector(".advisor");
 const whatsapp = direct.href;
 let viewingQuote = false;
-const saludo = "Hola Jeremy, vengo de NOEXBY.";
+
 const products = [...document.querySelectorAll(".product")];
 const quote = document.getElementById("quote-form");
 const model = document.getElementById("modelo");
@@ -29,6 +29,12 @@ const orders = products.map(card => ({
 // Propuestas editables del cotizador. No implican existencias ni un precio de venta.
 const economy = [
   {
+    id: "basica-3100", name: "Básica Ryzen 3", use: "Gaming", photo: orders[3].photo,
+    description: "Para estudiar, navegar y jugar títulos ligeros. El Ryzen 3 3100 necesita una gráfica dedicada, por eso este armado incluye una GTX 1050.",
+    parts: {cpu: "Ryzen 3 3100", cpuState: "Seminuevo (de segunda)", board: "MSI A520M-A PRO", ram: "8 GB DDR4",
+      speed: "3200 MHz", disk: "SSD NVMe de 256 GB", gpu: "GTX 1050 2 GB", case: "Mesh de 1 ventilador", psu: "500 W 80+ Bronze"}
+  },
+  {
     id: "oficina-economica", name: "Oficina económica", use: "Trabajo de oficina", photo: orders[0].photo,
     description: "Para documentos, clases y navegación. El procesador incluye gráficos, así que puedes prescindir de una tarjeta dedicada.",
     parts: {cpu: "Ryzen 5 4600G", cpuState: "Seminuevo (de segunda)", board: "A520M", ram: "8 GB DDR4",
@@ -43,7 +49,7 @@ const economy = [
 ];
 const computers = [...orders, ...economy];
 partNames.pending = "Componentes";
-const orderedParts = ["pending", "platform", "cpu", "cpuState", "board", "ram", "speed", "disk", "condition", "gpu", "case", "psu", "cooler"];
+const orderedParts = ["pending", "platform", "cpu", "cpuState", "board", "ram", "ramModel", "speed", "disk", "condition", "gpu", "case", "psu", "cooler"];
 const specEntries = order => orderedParts.filter(key => order.parts[key])
   .map(key => [partNames[key], order.parts[key]]);
 
@@ -52,7 +58,7 @@ function compose(order) {
     ? ". Necesito orientación para elegir los componentes"
     : " para " + order.use.toLowerCase();
   return [
-    "Hola Jeremy, quiero cotizar una PC" + purpose + ".",
+    "Hola NOEXBY, quiero cotizar una PC" + purpose + ".",
     (order.custom ? "Configuración: " : "Modelo: NOEXBY ") + order.name,
     "",
     ...(order.parts.pending ? [] : ["Componentes solicitados"]),
@@ -114,13 +120,13 @@ const platforms = {
     memory: "DDR4",
     cpus: ["Ryzen 5 5600G", "Ryzen 5 4600G", "Ryzen 5 PRO 4650G", "Ryzen 5 5600GT", "Ryzen 7 5700G",
       "Ryzen 3 3100", "Ryzen 5 3600", "Ryzen 5 4500", "Ryzen 5 5500", "Ryzen 5 5600", "Ryzen 5 5600X", "Ryzen 7 5700X"],
-    boards: ["A520M", "B450M", "B550M", "A320M"]
+    boards: ["A520M", "ASUS PRIME A520M-K", "MSI A520M-A PRO", "B450M", "B550M", "A320M"]
   },
   "Ryzen AM5": {
     memory: "DDR5",
     cpus: ["Ryzen 5 8600G", "Ryzen 5 8500G", "Ryzen 7 8700G", "Ryzen 5 7500F", "Ryzen 5 8400F",
       "Ryzen 5 7600", "Ryzen 5 7600X", "Ryzen 7 7700", "Ryzen 7 7700X"],
-    boards: ["A620M", "B650M"]
+    boards: ["A620M", "ASUS PRIME A620M-K", "MSI PRO A620M-E", "B650M"]
   },
   "Intel LGA 1200": {
     memory: "DDR4",
@@ -132,6 +138,21 @@ const platforms = {
 };
 const capacities = ["8 GB", "16 GB", "16 GB (2×8)", "32 GB", "32 GB (2×16)", "64 GB"];
 const speeds = {DDR4: [2400, 2666, 3000, 3200], DDR5: [4800, 5600]};
+const memoryKits = [
+  {name: "JUHOR 16 GB (2×8) DDR4 3200", ram: "16 GB (2×8) DDR4", speed: "3200 MHz"},
+  {name: "JUHOR 16 GB DDR5 5600", ram: "16 GB DDR5", speed: "5600 MT/s"},
+  {name: "Kingston FURY Beast 16 GB DDR4 3200", ram: "16 GB DDR4", speed: "3200 MHz"},
+  {name: "Kingston FURY Beast 16 GB DDR5 5600", ram: "16 GB DDR5", speed: "5600 MT/s"}
+];
+function syncMemory(preferred) {
+  const {ram, ramModel, speed} = controls;
+  const kits = memoryKits.filter(kit => kit.ram === ram.value);
+  options(ramModel, ["", ...kits.map(kit => kit.name)], preferred);
+  ramModel.closest("label").hidden = !kits.length;
+  const kit = kits.find(item => item.name === ramModel.value);
+  if (kit) speed.value = kit.speed;
+  speed.disabled = ram.disabled || Boolean(kit);
+}
 const graphics = {
   "NVIDIA GeForce GTX": [
     "GTX 750 Ti 4 GB", "GTX 970 4 GB", "GTX 980 4 GB", "GTX 1050 2 GB", "GTX 1050 Ti 4 GB",
@@ -197,6 +218,7 @@ function syncPlatform(parts) {
   if (waiting) {
     for (const input of [controls.cpu, controls.board, controls.ram]) options(input, [pending]);
     options(controls.speed, [""]);
+    syncMemory("");
     controls.ram.classList.remove("ddr5");
     delete controls.ram.dataset.generation;
     internalGPU.remove();
@@ -210,7 +232,7 @@ function syncPlatform(parts) {
   state.disabled = cpu === pending;
   if (state.disabled) state.value = "Por confirmar";
   else if (hadPendingCPU || parts.cpuState === undefined) state.value = "Seminuevo (de segunda)";
-  const matched = boards.filter(board => supportsBoard(cpu, board));
+  const matched = boards.filter(board => cpu === pending || supportsBoard(cpu, board));
   options(controls.board, [pending, ...matched], parts.board, pending);
 
   const previous = (parts.ram || "").replace(/ DDR[45]$/, "");
@@ -221,6 +243,7 @@ function syncPlatform(parts) {
   options(controls.ram, capacities.map(item => item + " " + memory), previous + " " + memory, "16 GB " + memory);
   const unit = memory === "DDR4" ? " MHz" : " MT/s";
   options(controls.speed, ["", ...speeds[memory].map(rate => rate + unit)], parts.speed);
+  syncMemory(parts.ramModel);
   const canUseInternal = hasGraphics(cpu) || (cpu === pending && key.startsWith("Ryzen"));
   if (!canUseInternal) internalGPU.remove();
   else if (!internalGPU.parentNode) controls.gpu.prepend(internalGPU);
@@ -258,7 +281,7 @@ function loadDraft() {
   notes.value = saved?.notes || "";
   budget.value = saved?.amount || "";
   const keys = Object.keys(platforms);
-  if (base?.parts.pending) keys.unshift(pending);
+  if (base?.parts.pending || parts.platform === pending) keys.unshift(pending);
   const platform = parts.platform ||
     Object.keys(platforms).find(key => platforms[key].cpus.includes(parts.cpu)) || "Ryzen AM4";
   options(controls.platform, keys, platform);
@@ -269,7 +292,7 @@ function loadDraft() {
     if (el.selectedIndex < 0) el.selectedIndex = 0;
   }
   syncPower(parts.psu);
-  document.getElementById("extras").open = Boolean(saved && (parts.speed || parts.condition || parts.cooler));
+  document.getElementById("extras").open = Boolean(saved && (parts.speed || parts.condition || parts.cooler || parts.psu || parts.case));
   recordOrder();
 }
 
@@ -367,6 +390,7 @@ quote.addEventListener("change", e => {
     return loadDraft();
   }
   if (e.target === controls.platform || e.target === controls.cpu) syncPlatform(readParts());
+  if (e.target === controls.ram || e.target === controls.ramModel) syncMemory(controls.ramModel.value);
   if ([controls.case, controls.gpu, controls.platform, controls.cpu].includes(e.target)) syncPower(controls.psu.value);
   if (e.target !== search) recordOrder();
 });
@@ -551,65 +575,109 @@ const slug = text => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f
 const fold = text => slug(text).replaceAll("-", "");
 const groups = {
   graficas: {title: "Tarjetas gráficas", key: "gpu"},
-  fuentes: {title: "Fuentes de poder", key: "psu"},
-  procesadores: {title: "Procesadores para tu PC", key: "cpu"},
-  placas: {title: "Placas madre", key: "board"},
-  memoria: {title: "Memorias RAM", key: "ram"},
-  almacenamiento: {title: "Almacenamiento", key: "disk"},
-  cases: {title: "Cases", key: "case"},
-  refrigeracion: {title: "Refrigeración", key: "cooler"}
+  procesadores: {title: "Procesadores", key: "cpu", image: "ryzen", hint: "AMD Ryzen e Intel Core"},
+  memoria: {title: "Memorias RAM", key: "ram", image: "ddr4", hint: "DDR4 y DDR5"},
+  placas: {title: "Placas madre", key: "board", image: "asus-am4", hint: "ASUS, MSI y más"},
+  almacenamiento: {title: "Almacenamiento", key: "disk", image: "nvme", hint: "SSD SATA y NVMe"},
+  fuentes: {title: "Fuentes de poder", key: "psu", image: "fuente-atx", hint: "De 500 a 850 W"},
+  cases: {title: "Cases", key: "case", image: "case-vidrio", hint: "Básicos y con vidrio lateral"},
+  refrigeracion: {title: "Refrigeración", key: "cooler", image: "rz400-v2", hint: "Aire y líquida de 240 mm"}
 };
-const standalone = [...document.querySelectorAll(".part")];
-for (const [i, part] of standalone.entries()) {
-  const group = i ? "fuentes" : "graficas";
-  part.href = "#componentes/" + group;
-  part.removeAttribute("target");
-  part.querySelector("span").firstChild.textContent = "Ver modelos ";
+// Miniaturas incluidas en el HTML. La foto grande se carga al abrir una ficha.
+const thumbnails = /* FOTOS_PIEZAS */ {};
+function reference(file, full = false) {
+  const image = new Image();
+  image.alt = "";
+  image.className = "reference";
+  image.decoding = "async";
+  image.loading = full ? "eager" : "lazy";
+  const path = "assets/piezas/" + file + ".webp";
+  if (full && thumbnails[file]) image.addEventListener("error", () => { image.src = thumbnails[file]; }, {once:true});
+  image.src = full ? path : thumbnails[file] || path;
+  return image;
 }
-const otherParts = element("div", "", "part-groups");
-for (const [code, group] of Object.entries(groups).slice(2)) {
-  otherParts.append(anchor("#componentes/" + code, group.title + " →"));
+for (const [code, group] of Object.entries(groups)) {
+  if (group.key === "gpu") continue;
+  const card = anchor("#componentes/" + code, "", "component-card");
+  const copy = element("div");
+  copy.append(element("h3", group.title), element("small", group.hint));
+  card.append(reference(group.image), copy, icon("out"));
+  byId("part-groups").append(card);
 }
-byId("componentes").append(element("h2", "Para tu PC armada"), element("p",
-  "Explora las piezas que puedes incluir en una cotización de PC completa.", "hint"), otherParts);
-
 const pieces = new Map();
 const linksByName = new Map();
-function addPiece(key, name, specs, photo, description) {
+function addPiece(key, name, specs, image, description, kit) {
   const id = slug(name);
   const url = "#pieza/" + id;
-  pieces.set(id, {id, key, name, specs, photo, description, url, kind: partNames[key]});
+  const photo = reference(image);
+  pieces.set(id, {id, key, name, specs, image, photo, description, url, kit,
+    kind: key === "gpu" ? "Tarjeta gráfica" : partNames[key]});
   linksByName.set(name, url);
 }
 for (const [brand, list] of Object.entries(graphics)) {
   for (const name of list) addPiece("gpu", name, [
-    ["Familia", brand], ["Memoria de video", name.match(/\d+ GB$/)[0]], ["Tipo", "Tarjeta dedicada"]
-  ], standalone[0].querySelector("img"), "Indica qué fuente y case tienes para revisar los conectores y el espacio disponible.");
+    ["Familia", brand], ["Memoria de video", name.match(/\d+ GB$/)[0]], ["Tipo", "Tarjeta dedicada"],
+    ["Venta", "Por separado o en una PC"]
+  ], name.startsWith("RX") ? "radeon" : name.slice(0, 3).toLowerCase(), "Cuéntanos qué fuente y case tienes para revisar los conectores y el espacio disponible.");
 }
 for (const name of psuOptions.filter(val => /^\d/.test(val))) {
   addPiece("psu", name, [["Potencia", name.split(" 80")[0]], ["Eficiencia", "80+ " + name.split(" ")[3]],
-    ["Modelo exacto", "Por confirmar"]], standalone[1].querySelector("img"),
-    "Cuéntanos qué procesador y tarjeta gráfica usas para revisar la potencia y las conexiones.");
+    ["Modelo exacto", "Por confirmar"]], "fuente-atx",
+    "Revisamos la potencia y los conectores que necesitan el procesador y la gráfica de tu armado.");
 }
 for (const {key, value} of catalog) {
   if (key === "gpu" || linksByName.has(value)) continue;
   const matches = catalog.filter(row => row.value === value);
-  const specs = [["Plataforma", matches[0].platform.replace(/ DDR[45]$/, "")],
-    ["Memoria", matches.map(row => platforms[row.platform].memory).join(" o ")]];
-  if (key === "cpu") specs.push(["Gráficos", hasGraphics(value) ? integrated : "Requiere gráfica dedicada"],
-    ["Estado del procesador", "Seminuevo (de segunda)"]);
-  addPiece(key, value, specs);
+  const platform = matches[0].platform.replace(/ DDR[45]$/, "");
+  const specs = [["Plataforma", platform], ["Memoria", matches.map(row => platforms[row.platform].memory).join(" o ")]];
+  if (key === "cpu") {
+    const cores = /Ryzen 7/.test(value) ? "8 / 16" : /Ryzen 5/.test(value) ? "6 / 12" :
+      /Ryzen 3|Core i3/.test(value) ? "4 / 8" : /13400|14400/.test(value) ? "10 / 16" : "6 / 12";
+    specs.push(["Núcleos / hilos", cores], ["Gráficos", hasGraphics(value) ? integrated : "Requiere gráfica dedicada"],
+      ["Estado del procesador", "Seminuevo (de segunda)"]);
+    addPiece(key, value, specs, platform.startsWith("Intel") ? "intel" : "ryzen",
+      hasGraphics(value) ? "Puedes empezar con los gráficos del procesador y añadir una tarjeta después." :
+        "Incluye una tarjeta gráfica dedicada en tu armado para conectar el monitor.");
+  } else {
+    const brand = value.match(/^(ASUS|MSI)/)?.[1];
+    if (brand) specs.unshift(["Marca", brand], ["Formato", "Micro ATX"], ["Chipset", value.match(/A[56]20/)[0]]);
+    const image = platform.startsWith("Intel") ? "placa-intel" :
+      (brand === "MSI" ? "msi-" : "asus-") + (platform === "Ryzen AM5" ? "am5" : "am4");
+    addPiece(key, value, specs, image, "Revisamos la versión de BIOS y la compatibilidad con el procesador antes del armado.");
+  }
 }
+function addMemory(name, ram, kit) {
+  const [size, type] = ram.split(/ (?=DDR)/);
+  const specs = [["Capacidad", size], ["Generación", type],
+    [kit ? "Velocidad" : "Velocidades a elegir", kit?.speed || speeds[type].join(" / ") + (type === "DDR4" ? " MHz" : " MT/s")],
+    ["Formato", "DIMM para PC"]];
+  if (kit) specs.unshift(["Marca", name.split(" ")[0]]);
+  addPiece("ram", name, specs, (name.startsWith("Kingston") ? "kingston-" : "") + type.toLowerCase(), "La placa y el procesador determinan la velocidad de trabajo de la memoria.", kit);
+}
+for (const kit of memoryKits) addMemory(kit.name, kit.ram, kit);
 for (const type of Object.keys(speeds)) {
-  for (const size of capacities) addPiece("ram", size + " " + type, [["Capacidad", size], ["Generación", type]]);
+  for (const size of capacities) addMemory(size + " " + type, size + " " + type);
 }
 for (const key of ["disk", "case", "cooler"]) {
   for (const {value} of controls[key].options) {
     if (!value || value === pending) continue;
-    const specs = [["Categoría", partNames[key]]];
-    if (key === "disk") specs.push(["Capacidad", value.split(" de ")[1]]);
-    if (key === "case") specs.push(["Fuente", value.endsWith("con fuente") ? "Incluida" : "Se elige aparte"]);
-    addPiece(key, value, specs);
+    if (key === "disk") {
+      const [format, capacity] = value.split(" de ");
+      addPiece(key, value, [["Capacidad", capacity], ["Tipo", format], ["Estado", "Nuevo o usado, a elegir"]], "nvme");
+    } else if (key === "case") {
+      const plain = value.startsWith("Cerrado");
+      const fan = value.match(/(\d) ventilador/);
+      addPiece(key, value, [["Panel", value.includes("Vidrio") ? "Vidrio templado lateral" : plain ? "Cerrado" : "Según modelo"],
+        ["Ventiladores", fan?.[1] || "Por confirmar"], ["Fuente", value.endsWith("con fuente") ? "Incluida" : "Se elige aparte"]],
+        plain || value.startsWith("Mesh") ? "case-basico" : "case-vidrio",
+        "Revisamos el espacio para la tarjeta gráfica y el sistema de refrigeración de tu PC.");
+    } else {
+      const air = value.includes("RZ400");
+      const specs = air ? [["Tipo", "Aire"], ["Ventilador", "1 × 120 mm"], ["Tubos de calor", "4 de 6 mm"], ["Altura", "155 mm"]] :
+        [["Tipo", "Líquida AIO"], ["Radiador", "240 mm"], ["Ventiladores", "2 × 120 mm"]];
+      addPiece(key, value, specs, air ? "rz400-v2" : "liquida-240",
+        air ? "Confirmamos que el disipador entre en el case que elijas." : "El case debe admitir un radiador de 240 mm.");
+    }
   }
 }
 function appendValue(parent, value, preference) {
@@ -634,9 +702,9 @@ function tile(item) {
   const copy = element("div");
   const sub = item.parts
     ? [item.parts.cpu, item.parts.ram, item.parts.gpu].filter(Boolean).join(" · ") || item.description
-    : item.kind;
+    : item.kind + (item.key === "gpu" ? " · Venta individual" : " · Solo en PC armada");
   copy.append(element("strong", item.name), element("small", sub));
-  if (item.parts) {
+  if (item.photo) {
     const thumb = item.photo.cloneNode();
     thumb.alt = "";
     link.append(thumb);
@@ -668,9 +736,57 @@ function renderResults() {
 }
 query.addEventListener("input", renderResults);
 
+// Una pieza del catálogo se incorpora al borrador personalizado, nunca al modelo fijo.
+function addToBuild(item, condition) {
+  const base = drafts.get(model.value) || drafts.get("custom");
+  const parts = {...(base?.parts || orders[0].parts)};
+  const current = parts.platform || "Ryzen AM4";
+  let platform = current;
+  if (item.key === "cpu" || item.key === "board") {
+    const candidates = catalog.filter(row => row.value === item.name);
+    platform = (candidates.find(row => row.platform === current) || candidates[0]).platform;
+  } else if (item.key === "ram") {
+    const memory = (item.kit?.ram || item.name).slice(-4);
+    if (platforms[current]?.memory !== memory) {
+      platform = current.startsWith("Intel LGA 1700") ? "Intel LGA 1700 " + memory :
+        memory === "DDR5" ? "Ryzen AM5" : "Ryzen AM4";
+    }
+  }
+  if (platform !== current) {
+    const next = platforms[platform];
+    parts.platform = platform;
+    if (!next.cpus.includes(parts.cpu)) {
+      parts.cpu = pending;
+      parts.cpuState = "Por confirmar";
+    }
+    if (!next.boards.includes(parts.board)) parts.board = pending;
+    parts.speed = parts.ramModel = "";
+  }
+  if (item.key === "ram") {
+    parts.ram = item.kit?.ram || item.name;
+    parts.ramModel = item.kit?.name || "";
+    if (item.kit) parts.speed = item.kit.speed;
+  } else {
+    parts[item.key] = item.name;
+  }
+  if (item.key === "cpu") {
+    parts.cpuState = condition;
+    if (!hasGraphics(item.name) && parts.gpu === integrated) parts.gpu = dedicated;
+  }
+  if (item.key === "board" && !supportsBoard(parts.cpu, parts.board)) {
+    parts.cpu = pending;
+    parts.cpuState = "Por confirmar";
+  }
+  if (item.key === "psu") {
+    if (parts.case?.endsWith("con fuente")) parts.case = pending;
+    if (parts.gpu === "RX 5600 XT 6 GB" && item.name.startsWith("500 W")) parts.gpu = dedicated;
+  }
+  drafts.set("custom", {...base, parts});
+}
+
 function fillDetail(item, variant) {
   const isPC = Boolean(item.parts);
-  const separate = item.key === "gpu" || item.key === "psu";
+  const separate = item.key === "gpu";
   byId("kind").textContent = (isPC ? "NOEXBY  /  " : "") + item.kind;
   byId("item-title").textContent = item.name;
   byId("summary").textContent = item.description || "Disponible como opción para el armado de una PC completa. La compatibilidad depende de la configuración final.";
@@ -696,38 +812,48 @@ function fillDetail(item, variant) {
     tiles.append(...matches.map(tile));
     related.append(element("h2", "PCs con esta pieza"), tiles);
   }
-  const message = isPC ? compose(item) : [saludo,
-    separate ? "Quiero cotizar por separado" : "Quiero cotizar una PC armada con",
-    item.kind.toLowerCase() + " " + item.name + (item.key === "cpu" ? ", " + condition.toLowerCase() + "." : "."),
-    "¿Me confirmas el precio en soles y la disponibilidad?"].join(" ");
+  const canQuote = isPC || separate;
   const inquire = byId("inquire");
-  direct.href = inquire.href = whatsapp + "?text=" + encodeURIComponent(message);
   const tailor = byId("tailor");
-  tailor.hidden = !isPC;
-  if (isPC) tailor.href = "#contacto/" + item.id;
+  inquire.hidden = !canQuote;
+  byId("contact-note").hidden = !canQuote;
+  byId("included").hidden = canQuote;
+  if (canQuote) {
+    const message = isPC ? compose(item) : "Hola NOEXBY, quiero cotizar la tarjeta gráfica " + item.name +
+      " por separado. ¿Me confirman el precio en soles, su estado y la disponibilidad?";
+    direct.href = inquire.href = whatsapp + "?text=" + encodeURIComponent(message);
+  } else {
+    inquire.removeAttribute("href");
+    direct.removeAttribute("href");
+  }
+  tailor.href = isPC ? "#contacto/" + item.id : "#contacto/custom";
+  tailor.textContent = isPC ? "Personalizar PC" : "Usar en mi PC";
+  tailor.className = "button " + (canQuote ? "secondary" : "primary");
+  tailor.onclick = isPC ? null : event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    addToBuild(item, condition);
+  };
   const visual = byId("visual");
-  visual.replaceChildren();
-  if (item.photo) {
-    const image = item.photo.cloneNode();
-    image.loading = "eager";
-    const zoom = element("button", "", "portrait");
-    zoom.setAttribute("aria-label", "Ampliar imagen referencial de " + item.name);
-    zoom.append(image);
-    const note = element("p", "Imagen referencial", "note");
-    if (typeof dialog.showModal === "function") {
-      zoom.append(icon("expand"));
-      zoom.onclick = () => {
+  const image = item.image ? reference(item.image, true) : item.photo.cloneNode();
+  image.loading = "eager";
+  const zoom = element("button", "", "portrait");
+  zoom.setAttribute("aria-label", "Ampliar imagen referencial de " + item.name);
+  zoom.append(image);
+  const note = element("p", item.image ? "Foto de referencia de la categoría. El modelo puede variar." : "Imagen referencial", "note");
+  if (typeof dialog.showModal === "function") {
+    zoom.append(icon("expand"));
+    zoom.onclick = () => {
+      const photo = item.image ? reference(item.image, true) : image.cloneNode();
+      const content = [photo, note.cloneNode(true)];
+      if (canQuote) {
         const contact = inquire.cloneNode(true);
         contact.removeAttribute("id");
-        showDetail(item.name, "photo", image.cloneNode(), note.cloneNode(true), contact);
-      };
-    } else zoom.disabled = true;
-    visual.append(zoom, note);
-  } else {
-    const mark = element("div", "", "chip-card");
-    mark.append(icon("chip"), element("strong", item.kind), element("small", "NOEXBY"));
-    visual.append(mark);
-  }
+        content.push(contact);
+      }
+      showDetail(item.name, "photo", ...content);
+    };
+  } else zoom.disabled = true;
+  visual.replaceChildren(zoom, note);
   byId("copy-link").textContent = "Copiar enlace";
   byId("share-url").hidden = true;
 }
@@ -769,7 +895,9 @@ function route() {
   const section = item ? byId("ficha") : listing ? byId("listado") : page === "pcs" ? band : byId(page);
   for (const el of sections) el.hidden = el !== section && !(home && el === band);
   viewingQuote = page === "contacto";
-  direct.href = whatsapp;
+  direct.hidden = Boolean((item && !item.parts && item.key !== "gpu") || (groupFilter && groupFilter.key !== "gpu"));
+  if (direct.hidden) direct.removeAttribute("href");
+  else direct.href = whatsapp;
   activeFamily = state.family || activeFamily;
   filterCatalog();
   byId("more").hidden = !home;
@@ -786,6 +914,9 @@ function route() {
   if (item) fillDetail(item, variant);
   if (listing) {
     byId("list-title").textContent = groupFilter?.title || "Buscar en NOEXBY";
+    byId("list-access").hidden = !groupFilter;
+    byId("list-access").textContent = groupFilter?.key === "gpu" ? "Venta individual o como parte de una PC." :
+      "Solo para PCs armadas. Abre una ficha para ver sus especificaciones.";
     query.placeholder = groupFilter ? "Filtra por modelo o característica" : "Busca una PC o un componente";
     query.value = state.query || "";
     renderResults();
@@ -803,7 +934,7 @@ document.addEventListener("click", event => {
   if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
   if (link.classList.contains("skip")) { main.focus(); return window.scrollTo(0, 0); }
-  if (link.classList.contains("return-link") && history.state?.from) return history.back();
+  if (link.classList.contains("return-link") && link.hash === history.state?.from) return history.back();
   const from = location.hash || "#inicio";
   if (link.hash !== from) {
     remember();
