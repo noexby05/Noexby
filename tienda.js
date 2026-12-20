@@ -696,7 +696,43 @@ for (const pc of computers) {
   const title = anchor(pc.url, pc.name);
   title.append(element("small", "Ver ficha ↗"));
   pc.card.querySelector("h3").replaceChildren(title);
+  setupSpecToggle(pc);
 }
+
+// Solo se pliega la vista de la tarjeta. El pedido conserva todas las piezas.
+function setupSpecToggle({card, id, name, parts}) {
+  const list = card.querySelector(".info dl");
+  const rows = [...list.children].filter(row =>
+    !["cpu", "gpu", "ram", "pending"].includes(row.dataset.spec));
+  if (!rows.length) return;
+
+  const extra = element("dl", "", "extra");
+  extra.id = "specs-" + id;
+  extra.append(...rows);
+  const button = element("button", "", "more");
+  button.type = "button";
+  button.setAttribute("aria-controls", extra.id);
+  const label = element("span");
+  button.append(label, icon("down"));
+  list.classList.add("summary");
+  list.after(button, extra);
+
+  // Mantener visible la condición incluso con la ficha cerrada.
+  const condition = element("small", parts.cpuState, "cpu-status");
+  if (parts.cpuState && parts.cpuState !== "Por confirmar") {
+    list.querySelector('[data-spec="cpu"] dd').append(condition);
+  }
+  function show(open) {
+    extra.hidden = !open;
+    condition.hidden = open;
+    button.setAttribute("aria-expanded", String(open));
+    label.textContent = open ? "Ver menos" : "Ver todo";
+    button.setAttribute("aria-label", label.textContent + " de " + name);
+  }
+  button.addEventListener("click", () => show(extra.hidden));
+  show(false);
+}
+
 function tile(item) {
   const link = anchor(item.url, "", "tile");
   const copy = element("div");

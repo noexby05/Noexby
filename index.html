@@ -1029,13 +1029,40 @@ main:focus { outline: none; }
 .lookup .icon { width: 22px; height: 22px; }
 #titulo { font-size: min(4.75vw, 68px); }
 .home .products { grid-auto-flow: row; grid-template-rows: auto; }
-.home .personalize, .product .pending, .product [data-spec]:is([data-spec="board"],[data-spec="speed"],[data-spec="case"],[data-spec="psu"]) { display: none; }
+.home .personalize, .product .pending { display: none; }
 .product { position: relative; }
 .product h3 a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
 .product h3 a::after { position: absolute; inset: 0; z-index: 1; content: ""; }
 .product h3 small { color: var(--tone); font-size: 14px; font-weight: 700; letter-spacing: 0; }
 .product .consult { position: relative; z-index: 2; }
 .product [data-spec="cpuState"] dd { color: var(--green); }
+.info .summary { margin-bottom: 12px; }
+.cpu-status { display: block; color: var(--green); font-size: 12px; }
+.info .more {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 0 0 16px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--cyan);
+  font-size: 14px;
+  font-weight: 700;
+  touch-action: manipulation;
+}
+.more:hover { border-color: var(--cyan); }
+.more:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.more .icon { width: 16px; height: 16px; }
+.more[aria-expanded="true"] .icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .info .extra { animation: ficha-abre .22s ease-out; }
+  @keyframes ficha-abre { from { opacity: 0; transform: translateY(-4px); } }
+}
 #more { margin-top: 26px; text-align: center; }
 #economicas, #related, #componentes > h2 { margin-top: var(--space); }
 #componentes { padding-bottom: var(--space); }
@@ -2414,7 +2441,43 @@ for (const pc of computers) {
   const title = anchor(pc.url, pc.name);
   title.append(element("small", "Ver ficha ↗"));
   pc.card.querySelector("h3").replaceChildren(title);
+  setupSpecToggle(pc);
 }
+
+// Solo se pliega la vista de la tarjeta. El pedido conserva todas las piezas.
+function setupSpecToggle({card, id, name, parts}) {
+  const list = card.querySelector(".info dl");
+  const rows = [...list.children].filter(row =>
+    !["cpu", "gpu", "ram", "pending"].includes(row.dataset.spec));
+  if (!rows.length) return;
+
+  const extra = element("dl", "", "extra");
+  extra.id = "specs-" + id;
+  extra.append(...rows);
+  const button = element("button", "", "more");
+  button.type = "button";
+  button.setAttribute("aria-controls", extra.id);
+  const label = element("span");
+  button.append(label, icon("down"));
+  list.classList.add("summary");
+  list.after(button, extra);
+
+  // Mantener visible la condición incluso con la ficha cerrada.
+  const condition = element("small", parts.cpuState, "cpu-status");
+  if (parts.cpuState && parts.cpuState !== "Por confirmar") {
+    list.querySelector('[data-spec="cpu"] dd').append(condition);
+  }
+  function show(open) {
+    extra.hidden = !open;
+    condition.hidden = open;
+    button.setAttribute("aria-expanded", String(open));
+    label.textContent = open ? "Ver menos" : "Ver todo";
+    button.setAttribute("aria-label", label.textContent + " de " + name);
+  }
+  button.addEventListener("click", () => show(extra.hidden));
+  show(false);
+}
+
 function tile(item) {
   const link = anchor(item.url, "", "tile");
   const copy = element("div");
