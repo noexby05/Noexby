@@ -31,25 +31,25 @@ const economy = [
   {
     id: "basica-3100", name: "Básica Ryzen 3", use: "Gaming", photo: orders[3].photo,
     description: "Para estudiar, navegar y jugar títulos ligeros. El Ryzen 3 3100 necesita una gráfica dedicada, por eso este armado incluye una GTX 1050.",
-    parts: {cpu: "Ryzen 3 3100", cpuState: "Seminuevo (de segunda)", board: "MSI A520M-A PRO", ram: "8 GB DDR4",
+    parts: {cpu: "Ryzen 3 3100", board: "MSI A520M-A PRO", ram: "8 GB DDR4",
       speed: "3200 MHz", disk: "SSD NVMe de 256 GB", gpu: "GTX 1050 2 GB", case: "Mesh de 1 ventilador", psu: "500 W 80+ Bronze"}
   },
   {
     id: "oficina-economica", name: "Oficina económica", use: "Trabajo de oficina", photo: orders[0].photo,
     description: "Para documentos, clases y navegación. El procesador incluye gráficos, así que puedes prescindir de una tarjeta dedicada.",
-    parts: {cpu: "Ryzen 5 4600G", cpuState: "Seminuevo (de segunda)", board: "A520M", ram: "8 GB DDR4",
+    parts: {cpu: "Ryzen 5 4600G", board: "A520M", ram: "8 GB DDR4",
       speed: "2666 MHz", disk: "SSD NVMe de 256 GB", gpu: "Radeon integrados", case: "Mesh de 1 ventilador", psu: "500 W 80+ Bronze"}
   },
   {
     id: "gaming-economica", name: "Gaming económica", use: "Gaming", photo: orders[3].photo,
     description: "Para empezar con juegos ligeros. La GTX 1050 Ti se encarga de los gráficos y los 16 GB de RAM permiten usar varias aplicaciones.",
-    parts: {cpu: "Core i3-10100F", cpuState: "Seminuevo (de segunda)", board: "H510M", ram: "16 GB DDR4",
+    parts: {cpu: "Core i3-10100F", board: "H510M", ram: "16 GB DDR4",
       speed: "2666 MHz", disk: "SSD NVMe de 500 GB", gpu: "GTX 1050 Ti 4 GB", case: "Blanco o negro, 3 ventiladores", psu: "550 W 80+ Bronze"}
   }
 ];
 const computers = [...orders, ...economy];
 partNames.pending = "Componentes";
-const orderedParts = ["pending", "platform", "cpu", "cpuState", "board", "ram", "ramModel", "speed", "disk", "condition", "gpu", "case", "psu", "cooler"];
+const orderedParts = ["pending", "platform", "cpu", "board", "ram", "ramModel", "speed", "disk", "condition", "gpu", "case", "psu", "cooler"];
 const specEntries = order => orderedParts.filter(key => order.parts[key])
   .map(key => [partNames[key], order.parts[key]]);
 
@@ -103,7 +103,7 @@ function quotePreview(order, detailsOnly) {
     const term = document.createElement("dt");
     const detail = document.createElement("dd");
     term.textContent = label;
-    appendValue(detail, value, order.parts.cpuState);
+    appendValue(detail, value);
     row.append(term, detail);
     return row;
   });
@@ -210,10 +210,6 @@ function syncPlatform(parts) {
   const key = controls.platform.value;
   const note = document.getElementById("compatibility");
   const waiting = key === pending;
-  const state = controls.cpuState;
-  const hadPendingCPU = state.disabled;
-  state.disabled = waiting;
-  if (waiting) state.value = "Por confirmar";
   for (const input of [controls.cpu, controls.board, controls.ram, controls.speed]) input.disabled = waiting;
   if (waiting) {
     for (const input of [controls.cpu, controls.board, controls.ram]) options(input, [pending]);
@@ -229,9 +225,6 @@ function syncPlatform(parts) {
   const {cpus, boards, memory} = platforms[key];
   options(controls.cpu, [pending, ...cpus], parts.cpu, cpus[0]);
   const cpu = controls.cpu.value;
-  state.disabled = cpu === pending;
-  if (state.disabled) state.value = "Por confirmar";
-  else if (hadPendingCPU || parts.cpuState === undefined) state.value = "Seminuevo (de segunda)";
   const matched = boards.filter(board => cpu === pending || supportsBoard(cpu, board));
   options(controls.board, [pending, ...matched], parts.board, pending);
 
@@ -286,7 +279,7 @@ function loadDraft() {
     Object.keys(platforms).find(key => platforms[key].cpus.includes(parts.cpu)) || "Ryzen AM4";
   options(controls.platform, keys, platform);
   syncPlatform(parts);
-  for (const key of ["case", "condition", "cooler", "disk", "cpuState"]) {
+  for (const key of ["case", "condition", "cooler", "disk"]) {
     const el = controls[key];
     el.value = parts[key] || "";
     if (el.selectedIndex < 0) el.selectedIndex = 0;
@@ -633,8 +626,7 @@ for (const {key, value} of catalog) {
   if (key === "cpu") {
     const cores = /Ryzen 7/.test(value) ? "8 / 16" : /Ryzen 5/.test(value) ? "6 / 12" :
       /Ryzen 3|Core i3/.test(value) ? "4 / 8" : /13400|14400/.test(value) ? "10 / 16" : "6 / 12";
-    specs.push(["Núcleos / hilos", cores], ["Gráficos", hasGraphics(value) ? integrated : "Requiere gráfica dedicada"],
-      ["Estado del procesador", "Seminuevo (de segunda)"]);
+    specs.push(["Núcleos / hilos", cores], ["Gráficos", hasGraphics(value) ? integrated : "Requiere gráfica dedicada"]);
     addPiece(key, value, specs, platform.startsWith("Intel") ? "intel" : "ryzen",
       hasGraphics(value) ? "Puedes empezar con los gráficos del procesador y añadir una tarjeta después." :
         "Incluye una tarjeta gráfica dedicada en tu armado para conectar el monitor.");
@@ -680,12 +672,8 @@ for (const key of ["disk", "case", "cooler"]) {
     }
   }
 }
-function appendValue(parent, value, preference) {
-  let url = linksByName.get(value);
-  if (preference && pieces.get(slug(value))?.key === "cpu") {
-    if (preference === "Nuevo") url += "/nuevo";
-    if (preference === "Por confirmar") url += "/por-confirmar";
-  }
+function appendValue(parent, value) {
+  const url = linksByName.get(value);
   parent.append(url ? anchor(url, value + " ↗") : value);
 }
 for (const pc of computers) {
@@ -700,7 +688,7 @@ for (const pc of computers) {
 }
 
 // Solo se pliega la vista de la tarjeta. El pedido conserva todas las piezas.
-function setupSpecToggle({card, id, name, parts}) {
+function setupSpecToggle({card, id, name}) {
   const list = card.querySelector(".info dl");
   const rows = [...list.children].filter(row =>
     !["cpu", "gpu", "ram", "pending"].includes(row.dataset.spec));
@@ -717,14 +705,8 @@ function setupSpecToggle({card, id, name, parts}) {
   list.classList.add("summary");
   list.after(button, extra);
 
-  // Mantener visible la condición incluso con la ficha cerrada.
-  const condition = element("small", parts.cpuState, "cpu-status");
-  if (parts.cpuState && parts.cpuState !== "Por confirmar") {
-    list.querySelector('[data-spec="cpu"] dd').append(condition);
-  }
   function show(open) {
     extra.hidden = !open;
-    condition.hidden = open;
     button.setAttribute("aria-expanded", String(open));
     label.textContent = open ? "Ver menos" : "Ver todo";
     button.setAttribute("aria-label", label.textContent + " de " + name);
@@ -773,7 +755,7 @@ function renderResults() {
 query.addEventListener("input", renderResults);
 
 // Una pieza del catálogo se incorpora al borrador personalizado, nunca al modelo fijo.
-function addToBuild(item, condition) {
+function addToBuild(item) {
   const base = drafts.get(model.value) || drafts.get("custom");
   const parts = {...(base?.parts || orders[0].parts)};
   const current = parts.platform || "Ryzen AM4";
@@ -793,7 +775,6 @@ function addToBuild(item, condition) {
     parts.platform = platform;
     if (!next.cpus.includes(parts.cpu)) {
       parts.cpu = pending;
-      parts.cpuState = "Por confirmar";
     }
     if (!next.boards.includes(parts.board)) parts.board = pending;
     parts.speed = parts.ramModel = "";
@@ -806,12 +787,10 @@ function addToBuild(item, condition) {
     parts[item.key] = item.name;
   }
   if (item.key === "cpu") {
-    parts.cpuState = condition;
     if (!hasGraphics(item.name) && parts.gpu === integrated) parts.gpu = dedicated;
   }
   if (item.key === "board" && !supportsBoard(parts.cpu, parts.board)) {
     parts.cpu = pending;
-    parts.cpuState = "Por confirmar";
   }
   if (item.key === "psu") {
     if (parts.case?.endsWith("con fuente")) parts.case = pending;
@@ -820,15 +799,13 @@ function addToBuild(item, condition) {
   drafts.set("custom", {...base, parts});
 }
 
-function fillDetail(item, variant) {
+function fillDetail(item) {
   const isPC = Boolean(item.parts);
   const separate = item.key === "gpu";
   byId("kind").textContent = (isPC ? "NOEXBY  /  " : "") + item.kind;
   byId("item-title").textContent = item.name;
   byId("summary").textContent = item.description || "Disponible como opción para el armado de una PC completa. La compatibilidad depende de la configuración final.";
-  const condition = variant === "nuevo" ? "Nuevo" : variant === "por-confirmar" ? "Por confirmar" : "Seminuevo (de segunda)";
   byId("specs").replaceChildren(...item.specs.map(([label, value]) => {
-    if (item.key === "cpu" && label === partNames.cpuState) value = condition;
     const row = element("div");
     const dd = element("dd");
     if (isPC) appendValue(dd, value);
@@ -840,7 +817,7 @@ function fillDetail(item, variant) {
   byId("guidance").replaceChildren(...(guide ? [guide.cloneNode(true)] : []));
   const related = byId("related");
   related.replaceChildren();
-  const matches = isPC || (item.key === "cpu" && variant) ? [] :
+  const matches = isPC ? [] :
     computers.filter(pc => pc.parts[item.key] === item.name);
   related.hidden = !matches.length;
   if (matches.length) {
@@ -867,7 +844,7 @@ function fillDetail(item, variant) {
   tailor.className = "button " + (canQuote ? "secondary" : "primary");
   tailor.onclick = isPC ? null : event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
-    addToBuild(item, condition);
+    addToBuild(item);
   };
   const visual = byId("visual");
   const image = item.image ? reference(item.image, true) : item.photo.cloneNode();
@@ -919,7 +896,7 @@ function remember() {
 function route() {
   if (dialog.open) dialog.close();
   setMenu(false);
-  const [view, id, variant] = location.hash.slice(1).split("/");
+  const [view, id] = location.hash.slice(1).split("/");
   const item = view === "pc" ? presets.get(id) : view === "pieza" ? pieces.get(id) : null;
   groupFilter = view === "componentes" && Object.prototype.hasOwnProperty.call(groups, id) ? groups[id] : null;
   const listing = groupFilter || view === "busqueda";
@@ -947,7 +924,7 @@ function route() {
     back.textContent = state.from ? "← Volver" : "← " + (item ? (item.parts ? "PCs armadas" : "Componentes") :
       groupFilter ? "Componentes" : "Inicio");
   }
-  if (item) fillDetail(item, variant);
+  if (item) fillDetail(item);
   if (listing) {
     byId("list-title").textContent = groupFilter?.title || "Buscar en NOEXBY";
     byId("list-access").hidden = !groupFilter;

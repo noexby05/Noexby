@@ -1015,9 +1015,7 @@ main:focus { outline: none; }
 .product h3 a::after { position: absolute; inset: 0; z-index: 1; content: ""; }
 .product h3 small { color: var(--tone); font-size: 14px; font-weight: 700; letter-spacing: 0; }
 .product .consult { position: relative; z-index: 2; }
-.product [data-spec="cpuState"] dd { color: var(--green); }
 .info .summary { margin-bottom: 12px; }
-.cpu-status { display: block; color: var(--green); font-size: 12px; }
 .info .more {
   position: relative;
   z-index: 2;
