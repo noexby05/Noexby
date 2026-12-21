@@ -53,6 +53,10 @@
   <header class="topbar">
     <div class="wrap nav-layout">
       <a class="brand" href="#inicio" aria-label="NOEXBY, inicio"><img src="assets/noexby.png" alt="" width="192" height="160"><span class="wordmark"><svg viewBox="0 0 151 32" aria-hidden="true"><use href="#marca"/></svg><span>Tech &amp; Performance</span></span></a>
+      <a class="lookup" aria-label="Buscar PCs y componentes" href="#busqueda"><svg class="icon" aria-hidden="true"><use href="#search"/></svg><span>Buscar</span></a>
+      <a class="button chat" id="directo" href="https://wa.me/51939006588" target="_blank" rel="noopener noreferrer" aria-label="Escribir a NOEXBY por WhatsApp">
+        <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>WhatsApp
+      </a>
       <nav id="menu" aria-label="Principal">
         <a href="#inicio" aria-current="location">Inicio</a>
         <a href="#pcs">PCs armadas</a>
@@ -60,29 +64,36 @@
         <a href="#componentes">Componentes</a>
         <a href="#nosotros">Nosotros</a>
       </nav>
-      <a class="lookup" aria-label="Buscar PCs y componentes" href="#busqueda"><svg class="icon" aria-hidden="true"><use href="#search"/></svg></a>
-      <a class="button chat" id="directo" href="https://wa.me/51939006588" target="_blank" rel="noopener noreferrer" aria-label="Escribir a NOEXBY por WhatsApp">
-        <svg class="icon" aria-hidden="true"><use href="#whatsapp"/></svg>WhatsApp
-      </a>
-      <button type="button" class="menu-toggle" aria-controls="menu" aria-expanded="false" aria-label="Abrir menú" hidden>
-        <span></span><span></span><span></span>
-      </button>
     </div>
   </header>
 
   <main id="principal">
     <section id="inicio" class="hero" aria-labelledby="titulo">
-      <div class="hero-art">
-        <img src="assets/pc-noexby.webp" alt="Torre de PC negra con panel de vidrio e iluminación azul, imagen referencial" width="1536" height="1024" fetchpriority="high">
-      </div>
-      <div class="wrap">
+      <div class="wrap hero-layout">
         <div class="hero-copy">
           <div class="kicker"><span class="slashes" aria-hidden="true"></span> PCs a medida <span class="divider"></span> Perú</div>
           <h1 id="titulo">Que rinda tu PC.<br><span>Y tu plata también.</span></h1>
-          <p>Elige una PC armada o personaliza la tuya para estudiar, jugar o crear contenido. Cotiza por WhatsApp.</p>
+          <p>Elige una PC para estudiar, jugar o crear. Personalízala y cotiza por WhatsApp.</p>
           <div class="actions">
             <a class="button primary" href="#pcs">Ver PCs armadas <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
             <a class="button secondary" href="#contacto"><svg class="icon" aria-hidden="true"><use href="#sliders"/></svg>Personalizar PC</a>
+          </div>
+        </div>
+        <div class="showcase" role="region" aria-roledescription="carrusel" aria-label="Computadoras de NOEXBY">
+          <a id="featured-pc" href="#contacto" draggable="false">
+            <div class="scene custom-pc">
+              <img src="assets/pc-noexby.webp" alt="Torre de PC negra con panel de vidrio e iluminación azul, imagen referencial" width="1536" height="1024" fetchpriority="high" draggable="false">
+              <div class="caption">
+                <strong>PC a medida <svg class="icon" aria-hidden="true"><use href="#out"/></svg></strong>
+                <span>Elige tus componentes</span>
+              </div>
+            </div>
+          </a>
+          <div id="show-controls" hidden>
+            <button type="button" id="show-prev" aria-label="Anterior en portada" aria-controls="featured-pc"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+            <button type="button" id="show-next" aria-label="Siguiente en portada" aria-controls="featured-pc"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+            <div class="show-steps" aria-hidden="true"></div>
+            <button type="button" id="show-play" aria-label="Pausar portada" aria-controls="featured-pc"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/><path d="M7 4v16l12-8Z"/></svg></button>
           </div>
         </div>
       </div>

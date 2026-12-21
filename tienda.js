@@ -394,32 +394,8 @@ document.getElementById("reset-pc").addEventListener("click", () => {
 });
 
 const topbar = document.querySelector(".topbar");
-const toggle = document.querySelector(".menu-toggle");
 const menu = document.getElementById("menu");
 const links = [...menu.querySelectorAll("a")];
-toggle.hidden = false;
-
-function setMenu(open) {
-  menu.classList.toggle("open", open);
-  toggle.setAttribute("aria-expanded", String(open));
-  toggle.setAttribute("aria-label", open ? "Cerrar menú" : "Abrir menú");
-  if (open) links[0].focus({preventScroll: true});
-}
-
-toggle.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
-document.addEventListener("click", event => {
-  if (menu.classList.contains("open") && !toggle.contains(event.target)) setMenu(false);
-});
-document.addEventListener("focusin", event => {
-  if (menu.classList.contains("open") && !topbar.contains(event.target)) setMenu(false);
-});
-document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && menu.classList.contains("open")) {
-    setMenu(false);
-    toggle.focus();
-  }
-});
-matchMedia("(max-width: 970px)").addEventListener?.("change", () => setMenu(false));
 
 const dialog = document.getElementById("detail");
 const body = document.getElementById("detail-body");
@@ -893,7 +869,93 @@ const slides = [...products].sort((a,b) =>
 const compareButton = document.querySelector(".compare");
 const more = byId("more");
 const rail = more.querySelector(".rail span");
-let playing = !reduced.matches, visible = false, timer, lastSlide = 0;
+const cover = document.querySelector(".showcase");
+const feature = byId("featured-pc");
+const coverPlay = byId("show-play");
+const steps = cover.querySelector(".show-steps");
+const custom = feature.firstElementChild.cloneNode(true);
+const lineup = [null, ...slides.map(card => presets.get(card.dataset.model))];
+let playing = !reduced.matches, coverVisible = false, cardsVisible = false;
+let timer, lastSlide = 0, selected = 0;
+
+steps.append(...lineup.map(() => element("span")));
+steps.firstElementChild.className = "current";
+byId("show-controls").hidden = false;
+
+function sceneFor(pc) {
+  if (!pc) return custom.cloneNode(true);
+  const scene = element("div", "", "scene");
+  scene.style.setProperty("--tone", getComputedStyle(pc.card).getPropertyValue("--tone"));
+  const img = pc.photo.cloneNode();
+  img.loading = "eager";
+  img.draggable = false;
+  const caption = element("div", "", "caption");
+  const name = element("strong", pc.name);
+  name.append(icon("out"));
+  const {cpu, ram, gpu} = pc.parts;
+  const summary = cpu ? [cpu === "Por definir" ? ram : cpu, gpu].join(" · ") : pc.description;
+  caption.append(name, element("span", summary));
+  scene.append(img, caption);
+  return scene;
+}
+function changeFeature(direction) {
+  selected = (selected + direction + lineup.length) % lineup.length;
+  const pc = lineup[selected];
+  const next = sceneFor(pc);
+  const old = feature.lastElementChild;
+  feature.href = pc ? pc.url : "#contacto";
+  steps.querySelector(".current").className = "";
+  steps.children[selected].className = "current";
+  if (reduced.matches) return feature.replaceChildren(next);
+  feature.classList.toggle("reverse", direction < 0);
+  feature.querySelector(".leave")?.remove();
+  old.setAttribute("aria-hidden","true");
+  old.classList.remove("enter");
+  old.classList.add("leave");
+  next.classList.add("enter");
+  feature.append(next);
+  old.addEventListener("animationend", () => old.remove(), {once:true});
+}
+function browseFeature(direction) {
+  changeFeature(direction);
+  schedule();
+}
+byId("show-prev").onclick = () => browseFeature(-1);
+byId("show-next").onclick = () => browseFeature(1);
+cover.addEventListener("keydown", event => {
+  if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  stopSlides();
+  changeFeature(event.key === "ArrowLeft" ? -1 : 1);
+});
+feature.addEventListener("focus", () => {
+  if (feature.matches(":focus-visible")) stopSlides();
+});
+
+// El gesto horizontal cambia la PC, el vertical sigue desplazando la página.
+let touchStart;
+feature.addEventListener("touchstart", event => {
+  touchStart = event.touches.length === 1 ? event.touches[0] : null;
+  clearTimeout(timer);
+}, {passive:true});
+feature.addEventListener("touchend", event => {
+  const point = event.changedTouches[0];
+  if (touchStart) {
+    const dx = point.clientX - touchStart.clientX;
+    const dy = point.clientY - touchStart.clientY;
+    if (Math.abs(dx) > Math.max(36, Math.abs(dy))) {
+      if (event.cancelable) event.preventDefault();
+      changeFeature(dx < 0 ? 1 : -1);
+    }
+  }
+  touchStart = null;
+  schedule();
+}, {passive:false});
+feature.addEventListener("touchcancel", () => {
+  touchStart = null;
+  schedule();
+}, {passive:true});
+
 function bounds() {
   const step = slides[1].offsetLeft - slides[0].offsetLeft;
   const max = grid.scrollWidth - grid.clientWidth;
@@ -914,24 +976,38 @@ function advance(direction) {
   grid.scrollTo({left: Math.min(next * step,max), behavior: reduced.matches || Math.abs(next-index)>1 ? "instant" : "smooth"});
 }
 function schedule() {
-  clearInterval(timer);
-  if (playing && visible && !slider.hidden && !document.hidden && !dialog.open)
-    timer = setInterval(() => advance(1), 6000);
+  clearTimeout(timer);
+  if (!playing || slider.hidden || document.hidden || dialog.open) return;
+  // Solo se mueve el carrusel que el cliente está mirando.
+  const onCover = coverVisible || !("IntersectionObserver" in window) && cover.getBoundingClientRect().bottom > topbar.offsetHeight;
+  if (!onCover && !cardsVisible) return;
+  timer = setTimeout(() => {
+    if (onCover) changeFeature(1);
+    else advance(1);
+    schedule();
+  }, onCover ? 3700 : 4200);
 }
 function setPlaying(on) {
   playing = on;
-  play.classList.toggle("paused", !on);
-  play.title = on ? "Pausar carrusel" : "Reproducir carrusel";
-  play.setAttribute("aria-label", play.title);
+  for (const [button, name] of [[play,"carrusel"],[coverPlay,"portada"]]) {
+    button.classList.toggle("paused", !on);
+    button.title = (on ? "Pausar " : "Reproducir ") + name;
+    button.setAttribute("aria-label", button.title);
+  }
   schedule();
 }
 function stopSlides() {
   if (!slider.hidden && playing) setPlaying(false);
 }
-play.onclick = () => setPlaying(!playing);
+play.onclick = coverPlay.onclick = () => setPlaying(!playing);
 byId("previous-pc").onclick = () => { stopSlides(); advance(-1); };
 byId("next-pc").onclick = () => { stopSlides(); advance(1); };
-for (const event of ["pointerdown","focusin","wheel"]) grid.addEventListener(event,stopSlides,{passive:true});
+grid.addEventListener("focusin", stopSlides);
+grid.addEventListener("wheel", event => {
+  if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) stopSlides();
+}, {passive:true});
+grid.addEventListener("touchstart", () => clearTimeout(timer), {passive:true});
+for (const event of ["touchend","touchcancel"]) grid.addEventListener(event, schedule, {passive:true});
 grid.addEventListener("scroll",updateRail,{passive:true});
 grid.addEventListener("keydown", event => {
   if (slider.hidden || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
@@ -946,11 +1022,16 @@ reduced.addEventListener?.("change", () => setPlaying(!reduced.matches));
 document.addEventListener("visibilitychange", schedule);
 window.addEventListener("resize",updateRail);
 if ("IntersectionObserver" in window) {
-  new IntersectionObserver(([entry]) => {
-    visible = entry.intersectionRatio >= .24;
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target === cover) coverVisible = entry.intersectionRatio >= .45;
+      else cardsVisible = entry.intersectionRatio >= .12;
+    }
     schedule();
-  }, {threshold: [0,.24]}).observe(grid);
-} else visible = true;
+  }, {threshold:[0,.12,.45]});
+  observer.observe(cover);
+  observer.observe(grid);
+} else cardsVisible = true;
 setPlaying(playing);
 function setCarousel(home) {
   if (home === slider.hidden) {
@@ -986,7 +1067,6 @@ function remember() {
 }
 function route() {
   if (dialog.open) dialog.close();
-  setMenu(false);
   const [view, id] = location.hash.slice(1).split("/");
   const item = view === "pc" ? presets.get(id) : view === "pieza" ? pieces.get(id) : null;
   groupFilter = view === "componentes" && Object.prototype.hasOwnProperty.call(groups, id) ? groups[id] : null;
