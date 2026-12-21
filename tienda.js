@@ -428,6 +428,7 @@ function showDetail(title, mode, ...content) {
   document.getElementById("detail-title").textContent = title;
   dialog.className = mode;
   body.replaceChildren(...content);
+  stopSlides();
   dialog.showModal();
   dialog.scrollTop = 0;
 }
@@ -445,7 +446,7 @@ function filterCatalog() {
     button.setAttribute("aria-pressed", String(activeFamily === button.dataset.family));
   }
   for (const product of products) {
-    product.hidden = home ? !product.dataset.model.endsWith("-1") : mobile.matches && product.dataset.family !== activeFamily;
+    product.hidden = !home && mobile.matches && product.dataset.family !== activeFamily;
   }
 }
 for (const button of familyButtons) {
@@ -466,7 +467,7 @@ mobile.addEventListener?.("change", filterCatalog);
 
 // En lugar de comprimir ocho fichas en una tabla, el cliente elige hasta tres.
 function compareModels() {
-  const initial = mobile.matches
+  const initial = mobile.matches && !document.body.classList.contains("home")
     ? orders.filter(order => order.card.dataset.family === activeFamily)
     : familyButtons.map(button => orders.find(order => order.card.dataset.family === button.dataset.family));
   const picker = document.createElement("div");
@@ -883,6 +884,96 @@ byId("copy-link").onclick = async () => {
   }
 };
 
+// Inicio usa las mismas fichas que el catálogo, intercaladas por categoría.
+const slider = byId("slider-controls");
+const play = byId("play-pcs");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const slides = [...products].sort((a,b) =>
+  a.dataset.model.split("-").pop() - b.dataset.model.split("-").pop());
+const compareButton = document.querySelector(".compare");
+const more = byId("more");
+const rail = more.querySelector(".rail span");
+let playing = !reduced.matches, visible = false, timer, lastSlide = 0;
+function bounds() {
+  const step = slides[1].offsetLeft - slides[0].offsetLeft;
+  const max = grid.scrollWidth - grid.clientWidth;
+  const end = step ? Math.round(max / step) : 0;
+  const index = max - grid.scrollLeft < 2 ? end : Math.round(grid.scrollLeft / step);
+  return {step,max,index,end};
+}
+function updateRail() {
+  if (slider.hidden || !grid.clientWidth) return;
+  const {index,end} = bounds();
+  lastSlide = index;
+  rail.style.width = 100 / (end+1) + "%";
+  rail.style.transform = "translateX(" + (index*100) + "%)";
+}
+function advance(direction) {
+  const {index,end,max,step} = bounds();
+  const next = (index + direction + end + 1) % (end + 1);
+  grid.scrollTo({left: Math.min(next * step,max), behavior: reduced.matches || Math.abs(next-index)>1 ? "instant" : "smooth"});
+}
+function schedule() {
+  clearInterval(timer);
+  if (playing && visible && !slider.hidden && !document.hidden && !dialog.open)
+    timer = setInterval(() => advance(1), 6000);
+}
+function setPlaying(on) {
+  playing = on;
+  play.classList.toggle("paused", !on);
+  play.title = on ? "Pausar carrusel" : "Reproducir carrusel";
+  play.setAttribute("aria-label", play.title);
+  schedule();
+}
+function stopSlides() {
+  if (!slider.hidden && playing) setPlaying(false);
+}
+play.onclick = () => setPlaying(!playing);
+byId("previous-pc").onclick = () => { stopSlides(); advance(-1); };
+byId("next-pc").onclick = () => { stopSlides(); advance(1); };
+for (const event of ["pointerdown","focusin","wheel"]) grid.addEventListener(event,stopSlides,{passive:true});
+grid.addEventListener("scroll",updateRail,{passive:true});
+grid.addEventListener("keydown", event => {
+  if (slider.hidden || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
+  event.preventDefault();
+  stopSlides();
+  const current = slides.indexOf(event.target.closest(".product"));
+  const dir = event.key === "ArrowLeft" ? -1 : 1;
+  if (current === -1) return advance(dir);
+  slides[(current+dir+slides.length)%slides.length].querySelector("h3 a").focus();
+});
+reduced.addEventListener?.("change", () => setPlaying(!reduced.matches));
+document.addEventListener("visibilitychange", schedule);
+window.addEventListener("resize",updateRail);
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entry]) => {
+    visible = entry.intersectionRatio >= .24;
+    schedule();
+  }, {threshold: [0,.24]}).observe(grid);
+} else visible = true;
+setPlaying(playing);
+function setCarousel(home) {
+  if (home === slider.hidden) {
+    slider.hidden = !home;
+    byId("pc-title").textContent = home ? "PCs destacadas" : "PCs armadas";
+    grid.prepend(...(home ? slides : products));
+    if (home) {
+      grid.setAttribute("role","region");
+      grid.setAttribute("aria-roledescription","carrusel");
+      grid.setAttribute("aria-labelledby","pc-title");
+      more.append(compareButton);
+    } else {
+      for (const attr of ["role","aria-roledescription","aria-labelledby"]) grid.removeAttribute(attr);
+      slider.after(compareButton);
+    }
+  }
+  if (home) {
+    grid.scrollLeft = lastSlide * bounds().step;
+    updateRail();
+  }
+  schedule();
+}
+
 // Navegación local con enlaces directos compatibles con GitHub Pages.
 const main = byId("principal");
 main.tabIndex = -1;
@@ -913,7 +1004,9 @@ function route() {
   else direct.href = whatsapp;
   activeFamily = state.family || activeFamily;
   filterCatalog();
-  byId("more").hidden = !home;
+  more.hidden = !home;
+  byId("foot-chat").hidden = direct.hidden;
+  setCarousel(home);
   for (const a of links) {
     if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
