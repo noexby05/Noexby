@@ -47,3 +47,19 @@ if (/(?:src|href)="assets\/|url\(["']?assets\/|TIENDA_(?:CSS|JS)/.test(output) |
     !output.includes(js) || !output.includes(css)) throw Error("Quedan recursos sin integrar");
 writeFileSync(new URL("index.html", root), output);
 console.log("index.html", Buffer.byteLength(output), "bytes");
+
+// Las vistas con # comparten una URL canónica. Publicar las fotos originales,
+// no las miniaturas incrustadas en la página.
+const canonical = new URL(output.match(/<link rel="canonical" href="([^"]+)"/)[1]);
+const photos = [...copies.keys()].filter(path => /^assets\/[\w.-]+\.webp$/.test(path));
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>${canonical}</loc>
+${photos.map(path => `    <image:image><image:loc>${new URL(path, canonical)}</image:loc></image:image>`).join("\n")}
+  </url>
+</urlset>
+`;
+writeFileSync(new URL("sitemap.xml", root), sitemap);
+console.log("sitemap.xml", photos.length, "imágenes");
