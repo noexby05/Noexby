@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220">
+  <defs>
+    <linearGradient id="rgb" x2="1" y2=".4">
+      <stop stop-color="#ff60d1"/><stop offset=".35" stop-color="#9753ff"/>
+      <stop offset=".7" stop-color="#48bcff"/><stop offset="1" stop-color="#54ffd1"/>
+    </linearGradient>
+    <linearGradient id="shell" x2=".9" y2=".5">
+      <stop stop-color="#65718e"/><stop offset=".22" stop-color="#242a46"/>
+      <stop offset=".7" stop-color="#16192f"/><stop offset="1" stop-color="#070819"/>
+    </linearGradient>
+    <pattern id="keys" width="14" height="16" patternUnits="userSpaceOnUse">
+      <rect width="13" height="15" rx="2" fill="#090d1f"/>
+      <rect x="1" width="11" height="12" rx="2" fill="url(#shell)"/>
+      <path d="M5 5h3" stroke="#a6c9ff" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+  <g transform="translate(10 78) rotate(-17) skewX(4)">
+    <rect x="-5" y="-3" width="220" height="95" rx="8" fill="#070811" stroke="#8870ff" stroke-width="2"/>
+    <rect x="-5" y="-6" width="220" height="92" rx="6" fill="url(#shell)" stroke="#8391b5"/>
+    <rect width="210" height="80" fill="url(#rgb)"/>
+    <rect width="210" height="80" fill="url(#keys)"/>
+    <rect x="42" y="64" width="84" height="15" rx="2" fill="#0a1023" stroke="#8358ff"/>
+    <rect x="43" y="64" width="82" height="11" rx="2" fill="#272d47"/>
+    <path d="M0 88h210" stroke="url(#rgb)" stroke-width="3"/>
+  </g>
+  <g transform="translate(186 162) rotate(24)">
+    <rect x="-33" y="-45" width="66" height="98" rx="32" fill="#050611" stroke="url(#rgb)" stroke-width="3"/>
+    <rect x="-31" y="-48" width="62" height="94" rx="30" fill="url(#shell)"/>
+    <path d="M0-48V-8M-30-2Q0-14 30-2" fill="none" stroke="#080b1b" stroke-width="3"/>
+    <rect x="-4" y="-35" width="8" height="19" rx="4" fill="#131a33" stroke="#60edff" stroke-width="2"/>
+    <path d="M-7 18 0 27 7 18" stroke="#53ebff" stroke-width="3" fill="none"/>
+  </g>
+</svg>
