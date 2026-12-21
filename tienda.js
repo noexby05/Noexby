@@ -49,7 +49,8 @@ const economy = [
 ];
 const computers = [...orders, ...economy];
 partNames.pending = "Componentes";
-const orderedParts = ["pending", "platform", "cpu", "board", "ram", "ramModel", "speed", "disk", "condition", "gpu", "case", "psu", "cooler"];
+partNames.monitor = "Pantalla";
+const orderedParts = ["pending", "platform", "cpu", "board", "ram", "ramModel", "speed", "disk", "condition", "gpu", "case", "psu", "cooler", "monitor"];
 const specEntries = order => orderedParts.filter(key => order.parts[key])
   .map(key => [partNames[key], order.parts[key]]);
 
@@ -279,7 +280,7 @@ function loadDraft() {
     Object.keys(platforms).find(key => platforms[key].cpus.includes(parts.cpu)) || "Ryzen AM4";
   options(controls.platform, keys, platform);
   syncPlatform(parts);
-  for (const key of ["case", "condition", "cooler", "disk"]) {
+  for (const key of ["case", "condition", "cooler", "monitor", "disk"]) {
     const el = controls[key];
     el.value = parts[key] || "";
     if (el.selectedIndex < 0) el.selectedIndex = 0;
@@ -302,6 +303,9 @@ for (const [platform, config] of Object.entries(platforms)) {
 for (const group of Object.values(graphics)) {
   for (const gpu of group) catalog.push({key: "gpu", value: gpu});
 }
+for (const {value} of controls.monitor.options) {
+  if (value) catalog.push({key:"monitor", value});
+}
 function clearSearch() {
   search.value = "";
   suggestions.hidden = true;
@@ -310,6 +314,13 @@ function clearSearch() {
 }
 function pick(item) {
   const parts = readParts();
+  if (item.key === "monitor") {
+    controls.monitor.value = item.value;
+    recordOrder();
+    clearSearch();
+    controls.monitor.focus({preventScroll:true});
+    return;
+  }
   if (item.platform) controls.platform.value = item.platform;
   parts[item.key] = item.value;
   if (item.key === "board" && !supportsBoard(parts.cpu, item.value)) {
@@ -323,14 +334,20 @@ function pick(item) {
 }
 const normalized = str => str.toLowerCase().replace(/[\s-]/g, "");
 function findParts() {
-  const query = normalized(search.value);
+  const query = normalized(search.value).replace(/pantallas?|monitores/, "monitor").replace("monitorde", "monitor");
   suggestions.replaceChildren();
   suggestions.hidden = !query;
   if (!query) {
     statusText.textContent = "";
     return;
   }
-  const matches = catalog.filter(item => normalized(item.value + (item.platform || "")).includes(query))
+  const matches = catalog.filter(item => {
+    if (item.key === "monitor") {
+      const term = query.replace(/["″]|pulgadas?|hz/g, "");
+      return term && normalized(item.value.replace("Monitor de ", "Monitor")).replace(/["″·]/g, "").includes(term);
+    }
+    return normalized(item.value + (item.platform || "")).includes(query);
+  })
     .sort((a, b) => Number(normalized(b.value).endsWith(query)) - Number(normalized(a.value).endsWith(query)));
   const count = matches.length;
   statusText.textContent = count === 1 ? "1 resultado" : count + " resultados";
@@ -342,7 +359,7 @@ function findParts() {
     const button = document.createElement("button");
     button.type = "button";
     const tag = document.createElement("small");
-    tag.textContent = item.platform || "Tarjeta gráfica";
+    tag.textContent = item.platform || (item.key === "monitor" ? "Pantalla" : "Tarjeta gráfica");
     button.append(item.value, tag);
     button.addEventListener("click", () => pick(item));
     suggestions.append(button);
@@ -545,6 +562,7 @@ const slug = text => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f
 const fold = text => slug(text).replaceAll("-", "");
 const groups = {
   graficas: {title: "Tarjetas gráficas", key: "gpu"},
+  monitores: {title:"Monitores", key:"monitor", image:"monitor", hint:"22″, 24″ y 27″ · Hasta 144 Hz"},
   procesadores: {title: "Procesadores", key: "cpu", image: "ryzen", hint: "AMD Ryzen e Intel Core"},
   memoria: {title: "Memorias RAM", key: "ram", image: "ddr4", hint: "DDR4 y DDR5"},
   placas: {title: "Placas madre", key: "board", image: "asus-am4", hint: "ASUS, MSI y más"},
@@ -597,6 +615,13 @@ for (const name of psuOptions.filter(val => /^\d/.test(val))) {
 }
 for (const {key, value} of catalog) {
   if (key === "gpu" || linksByName.has(value)) continue;
+  if (key === "monitor") {
+    const [size, rate] = value.replace("Monitor de ", "").split(" · ");
+    addPiece(key, value, [["Tamaño", size], ["Frecuencia", rate.replace("/", " Hz o ")],
+      ["Marca y modelo", "Por confirmar"], ["Conexión", "Según el equipo"]], "monitor",
+      "Pantalla opcional para tu PC armada. Confirmaremos los puertos y la frecuencia disponibles al cotizar.");
+    continue;
+  }
   const matches = catalog.filter(row => row.value === value);
   const platform = matches[0].platform.replace(/ DDR[45]$/, "");
   const specs = [["Plataforma", platform], ["Memoria", matches.map(row => platforms[row.platform].memory).join(" o ")]];
@@ -713,14 +738,21 @@ byId("economicas").hidden = false;
 byId("economicas").querySelector(".tiles").append(...economy.map(tile));
 
 const searchIndex = [...computers, ...pieces.values()].map(item => ({
-  item, text: fold([item.parts ? "PC" : "", item.name, item.kind, item.description, ...item.specs.flat()].join(" "))
+  item, text: fold([item.parts ? "PC" : "", item.name, item.kind, item.key === "monitor" ? "monitores pantallas pulgadas" : "", item.description, ...item.specs.flat()].join(" "))
 }));
 const query = byId("query");
 let groupFilter;
+function findMatches(value, group = null) {
+  const words = value.trim().split(/\s+/).map(fold).filter(Boolean);
+  const monitorsOnly = words.some(word => ["monitor","monitores","pantalla","pantallas"].includes(word));
+  if (monitorsOnly && group && group.key !== "monitor") return [];
+  if (monitorsOnly) group = groups.monitores;
+  if (value.trim() && !words.length) return [];
+  return searchIndex.filter(({item, text}) =>
+    (!group || item.key === group.key) && words.every(word => text.includes(word)));
+}
 function renderResults() {
-  const words = query.value.trim().split(/\s+/).map(fold).filter(Boolean);
-  const matches = searchIndex.filter(({item, text}) =>
-    (!groupFilter || item.key === groupFilter.key) && words.every(word => text.includes(word)));
+  const matches = findMatches(query.value, groupFilter);
   byId("count").textContent = matches.length === 1 ? "1 resultado" : matches.length + " resultados";
   const list = byId("matches");
   list.replaceChildren(...matches.map(({item}) => tile(item)));
@@ -729,7 +761,87 @@ function renderResults() {
       anchor("#contacto", "Pedir una PC a medida →", "return-link"));
   }
 }
-query.addEventListener("input", renderResults);
+// Un solo catálogo alimenta las sugerencias de cabecera y la página de resultados.
+const shopSearch = byId("shop-search");
+const shopQuery = byId("shop-query");
+const quickResults = byId("quick-results");
+const quickCount = byId("quick-count");
+const quickCompare = byId("quick-compare");
+shopSearch.hidden = false;
+quickCompare.hidden = typeof dialog.showModal !== "function";
+quickCompare.addEventListener("click", compareModels);
+if (new Date().getMonth() === 11) topbar.classList.add("december");
+
+function closeQuickSearch() {
+  quickResults.hidden = true;
+  quickCount.textContent = "";
+}
+function previewMatches() {
+  const term = shopQuery.value.trim();
+  if (!term) return closeQuickSearch();
+  const matches = findMatches(term);
+  const count = matches.length === 1 ? "1 resultado" : matches.length + " resultados";
+  quickCount.textContent = count;
+  quickResults.replaceChildren();
+  if (matches.length) {
+    quickResults.append(...matches.slice(0,4).map(({item}) => tile(item)));
+    const all = element("button", "Ver resultados (" + matches.length + ") →", "show-all");
+    all.type = "submit";
+    quickResults.append(all);
+  } else {
+    quickResults.append(element("p", "Sin resultados. Prueba con otro modelo."),
+      anchor("#contacto","Pedir una PC a medida →","show-all"));
+  }
+  quickResults.hidden = false;
+  quickResults.scrollTop = 0;
+}
+shopQuery.addEventListener("input", () => {
+  if (location.hash === "#busqueda") {
+    query.value = shopQuery.value;
+    renderResults();
+    closeQuickSearch();
+    window.scrollTo({top:0,behavior:"instant"});
+  } else previewMatches();
+});
+shopQuery.addEventListener("focus", () => {
+  if (location.hash !== "#busqueda") previewMatches();
+});
+shopQuery.addEventListener("click", () => {
+  if (quickResults.hidden && location.hash !== "#busqueda") previewMatches();
+});
+shopSearch.addEventListener("submit", event => {
+  event.preventDefault();
+  const from = location.hash || "#inicio";
+  const term = shopQuery.value.trim();
+  if (from !== "#busqueda") {
+    remember();
+    history.pushState({from, query:term}, "", "#busqueda");
+  } else history.replaceState({...history.state, query:term, y:0}, "");
+  route();
+});
+shopSearch.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !quickResults.hidden) {
+    event.preventDefault();
+    shopQuery.focus();
+    closeQuickSearch();
+    return;
+  }
+  if (quickResults.hidden || !["ArrowDown","ArrowUp"].includes(event.key)) return;
+  event.preventDefault();
+  const items = [shopQuery, ...quickResults.querySelectorAll("a,button")];
+  const delta = event.key === "ArrowDown" ? 1 : -1;
+  items[(items.indexOf(event.target) + delta + items.length) % items.length].focus();
+});
+for (const name of ["pointerdown","focusin"]) {
+  document.addEventListener(name, event => {
+    if (!quickResults.hidden && !shopSearch.contains(event.target)) closeQuickSearch();
+  });
+}
+query.addEventListener("input", () => {
+  if (!groupFilter) shopQuery.value = query.value;
+  renderResults();
+});
+
 
 // Una pieza del catálogo se incorpora al borrador personalizado, nunca al modelo fijo.
 function addToBuild(item) {
@@ -829,7 +941,7 @@ function fillDetail(item) {
   const zoom = element("button", "", "portrait");
   zoom.setAttribute("aria-label", "Ampliar imagen referencial de " + item.name);
   zoom.append(image);
-  const note = element("p", item.image ? "Foto de referencia de la categoría. El modelo puede variar." : "Imagen referencial", "note");
+  const note = element("p", item.key === "monitor" ? "Foto referencial de Samsung Odyssey. La marca y el diseño pueden variar." : item.image ? "Foto de referencia de la categoría. El modelo puede variar." : "Imagen referencial", "note");
   if (typeof dialog.showModal === "function") {
     zoom.append(icon("expand"));
     zoom.onclick = () => {
@@ -1066,6 +1178,7 @@ function remember() {
   history.replaceState({...history.state, y: scrollY, family: activeFamily, query: query.value, model: model.value}, "");
 }
 function route() {
+  closeQuickSearch();
   if (dialog.open) dialog.close();
   const [view, id] = location.hash.slice(1).split("/");
   const item = view === "pc" ? presets.get(id) : view === "pieza" ? pieces.get(id) : null;
@@ -1087,8 +1200,9 @@ function route() {
   more.hidden = !home;
   byId("foot-chat").hidden = direct.hidden;
   setCarousel(home);
+  const showMonitors = groupFilter?.key === "monitor" || item?.key === "monitor";
   for (const a of links) {
-    if (a.hash === "#" + page) a.setAttribute("aria-current", "page");
+    if (a.hash === (showMonitors ? "#componentes/monitores" : "#" + page)) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   const back = section.querySelector(".return-link");
@@ -1098,12 +1212,14 @@ function route() {
       groupFilter ? "Componentes" : "Inicio");
   }
   if (item) fillDetail(item);
+  shopQuery.value = view === "busqueda" ? state.query || "" : "";
   if (listing) {
-    byId("list-title").textContent = groupFilter?.title || "Buscar en NOEXBY";
+    query.parentElement.hidden = !groupFilter;
+    byId("list-title").textContent = groupFilter?.title || "Resultados de búsqueda";
     byId("list-access").hidden = !groupFilter;
     byId("list-access").textContent = groupFilter?.key === "gpu" ? "Venta individual o como parte de una PC." :
       "Solo para PCs armadas. Abre una ficha para ver sus especificaciones.";
-    query.placeholder = groupFilter ? "Filtra por modelo o característica" : "Busca una PC o un componente";
+    query.placeholder = groupFilter?.key === "monitor" ? "Filtra por pulgadas o Hz" : groupFilter ? "Filtra por modelo o característica" : "Busca una PC o un componente";
     query.value = state.query || "";
     renderResults();
   }
