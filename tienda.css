@@ -1196,8 +1196,27 @@ main:focus { outline: none; }
 /* Portada: el texto permanece fijo mientras se desplazan la foto y su ficha. */
 .hero {
   position:relative; isolation:isolate; overflow:hidden;
-  background:radial-gradient(ellipse at 0 100%,#2a105864,transparent 53%),
+  background:radial-gradient(ellipse at 27% 50%,#060914 4%,transparent 48%),
+    url(assets/portada.svg) center / 100% 100%,
+    radial-gradient(ellipse at 0 100%,#5528ac85,transparent 48%),
     radial-gradient(ellipse at 82% 47%,#10284c85,transparent 50%),#060914;
+}
+.snow {
+  position:absolute; inset:0; pointer-events:none; user-select:none;
+  mask-image:radial-gradient(ellipse at 28% 50%,transparent 10%,black 52%);
+}
+.snow span {
+  position:absolute; color:#c5f6ff; line-height:1; text-shadow:0 0 9px #55caff;
+  animation:snowfall linear infinite;
+}
+.snow.paused span { animation-play-state:paused; }
+@keyframes snowfall {
+  from { top:-6%; transform:translateX(-12px) rotate(0); }
+  to { top:106%; transform:translateX(24px) rotate(150deg); }
+}
+@media (max-width:760px) {
+  .snow { mask-image:linear-gradient(90deg,black, #0002 24% 76%,black); }
+  .snow span:nth-child(even) { display:none; }
 }
 .hero-layout {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);

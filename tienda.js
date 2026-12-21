@@ -29,7 +29,7 @@ const orders = products.map(card => ({
 // Propuestas editables del cotizador. No implican existencias ni un precio de venta.
 const economy = [
   {
-    id: "basica-3100", name: "Básica Ryzen 3", use: "Gaming", photo: orders[3].photo,
+    id: "basica-3100", name: "Básica Ryzen 3", use: "Gaming", photo: orders.find(pc => pc.id === "gaming-1").photo,
     description: "Para estudiar, navegar y jugar títulos ligeros. El Ryzen 3 3100 necesita una gráfica dedicada, por eso este armado incluye una GTX 1050.",
     parts: {cpu: "Ryzen 3 3100", board: "MSI A520M-A PRO", ram: "8 GB DDR4",
       speed: "3200 MHz", disk: "SSD NVMe de 256 GB", gpu: "GTX 1050 2 GB", case: "Mesh de 1 ventilador", psu: "500 W 80+ Bronze"}
@@ -41,7 +41,7 @@ const economy = [
       speed: "2666 MHz", disk: "SSD NVMe de 256 GB", gpu: "Radeon integrados", case: "Mesh de 1 ventilador", psu: "500 W 80+ Bronze"}
   },
   {
-    id: "gaming-economica", name: "Gaming económica", use: "Gaming", photo: orders[3].photo,
+    id: "gaming-economica", name: "Gaming económica", use: "Gaming", photo: orders.find(pc => pc.id === "gaming-1").photo,
     description: "Para empezar con juegos ligeros. La GTX 1050 Ti se encarga de los gráficos y los 16 GB de RAM permiten usar varias aplicaciones.",
     parts: {cpu: "Core i3-10100F", board: "H510M", ram: "16 GB DDR4",
       speed: "2666 MHz", disk: "SSD NVMe de 500 GB", gpu: "GTX 1050 Ti 4 GB", case: "Blanco o negro, 3 ventiladores", psu: "550 W 80+ Bronze"}
@@ -976,6 +976,22 @@ byId("copy-link").onclick = async () => {
 const slider = byId("slider-controls");
 const play = byId("play-pcs");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const snow = element("div", "", "snow");
+const today = new Date();
+if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6)) {
+  snow.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 36; i++) {
+    const flake = element("span", i % 3 === 1 ? "•" : "❄");
+    const duration = 12 + i % 11;
+    Object.assign(flake.style, {
+      left: `${(i * 37) % 100}%`, fontSize: `${14 + i % 13}px`,
+      opacity: .4 + (i % 5) / 10, animationDuration: `${duration}s`,
+      animationDelay: `${-duration * ((i * 61) % 100) / 100}s`
+    });
+    snow.append(flake);
+  }
+  document.querySelector(".hero").prepend(snow);
+}
 const slides = [...products].sort((a,b) =>
   a.dataset.model.split("-").pop() - b.dataset.model.split("-").pop());
 const compareButton = document.querySelector(".compare");
@@ -1101,6 +1117,7 @@ function schedule() {
 }
 function setPlaying(on) {
   playing = on;
+  snow.classList.toggle("paused", !on);
   for (const [button, name] of [[play,"carrusel"],[coverPlay,"portada"]]) {
     button.classList.toggle("paused", !on);
     button.title = (on ? "Pausar " : "Reproducir ") + name;

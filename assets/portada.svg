@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 520" preserveAspectRatio="none" fill="none">
+  <defs>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M0 48V0h48" stroke="#76caff" opacity=".14"/>
+      <circle r="1.6" fill="#77deff" opacity=".35"/>
+    </pattern>
+    <linearGradient id="light">
+      <stop stop-color="#ab76ff"/><stop offset=".28" stop-color="#7772ff" stop-opacity=".2"/>
+      <stop offset=".58" stop-color="#53caff"/><stop offset="1" stop-color="#42ffd8"/>
+    </linearGradient>
+    <g id="tracks">
+      <path d="M0 92h42l68-68h220l24-24M0 108h48l70-70h94m-212 289h27l31 31v62l100 100M0 406h26l80 80h182l34 34M0 424h22l76 76h120"/>
+      <path d="M454 520l68-68h92l83-83v-62l118-118h105M494 520l54-54h73l92-92v-58l111-111h36M584 0l75 75h90l66 66h118M643 0l58 58h58l66 66h52"/>
+      <path d="M1440 64h-70l-75 75h-91M1440 80h-62l-75 75h-49M1440 314h-65l-110 110h-80l-96 96M1440 332h-56l-108 108h-84l-80 80M1440 477h-142l-43 43"/>
+    </g>
+  </defs>
+  <path fill="url(#grid)" d="M0 0h1440v520H0z"/>
+  <g stroke="url(#light)" stroke-linejoin="round">
+    <use href="#tracks" opacity=".15" stroke-width="6"/>
+    <use href="#tracks" opacity=".68" stroke-width="1.4"/>
+  </g>
+  <path stroke="#b3edff" stroke-width="2" stroke-linecap="round" d="M212 38h.1M218 500h.1M860 205h.1M877 124h.1M1254 155h.1M1204 139h.1M697 331v-16m-78 153 25-25m729-100-28 28M73 453l19 19"/>
+</svg>
