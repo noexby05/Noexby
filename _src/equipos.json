@@ -1,0 +1,218 @@
+[
+  {
+    "id": "estudio-1",
+    "name": "Estudio 1",
+    "family": "estudio",
+    "photo": "start-noche.webp",
+    "alt": "Torre blanca con ventiladores turquesa",
+    "description": "Para clases virtuales, documentos y tareas del día a día.",
+    "parts": {
+      "cpu": "Ryzen 5 4600G",
+      "board": "B450M",
+      "ram": "16 GB (2×8) DDR4",
+      "speed": "2666 MHz",
+      "disk": "SSD NVMe de 500 GB",
+      "gpu": "Radeon integrados",
+      "case": "3 ventiladores ARGB",
+      "psu": "550 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "estudio-2",
+    "name": "Estudio 2",
+    "family": "estudio",
+    "photo": "estudio-2.webp",
+    "alt": "Torre negra con ventiladores turquesa",
+    "description": "Para estudiar y trabajar con varias aplicaciones a la vez.",
+    "parts": {
+      "cpu": "Ryzen 5 5600GT",
+      "board": "B450M",
+      "ram": "16 GB (2×8) DDR4",
+      "speed": "2666 MHz",
+      "disk": "SSD NVMe de 500 GB",
+      "gpu": "Radeon integrados",
+      "case": "3 ventiladores ARGB",
+      "psu": "550 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "estudio-3",
+    "name": "Estudio 3",
+    "family": "estudio",
+    "photo": "estudio-3.webp",
+    "alt": "Torre blanca con frontal de malla e iluminación turquesa",
+    "description": "Para proyectos de clase, edición ligera y juegos casuales.",
+    "parts": {
+      "cpu": "Ryzen 7 5700G",
+      "board": "B550M",
+      "ram": "16 GB (2×8) DDR4",
+      "speed": "2666 MHz",
+      "disk": "SSD NVMe de 1 TB",
+      "gpu": "Radeon integrados",
+      "case": "3 ventiladores ARGB",
+      "psu": "550 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "estudio-4",
+    "name": "Estudio Plus",
+    "family": "estudio",
+    "photo": "estudio-4.webp",
+    "alt": "Torre Estudio Plus con iluminación RGB, imagen referencial",
+    "description": "Para programar, asistir a clases y trabajar con varias aplicaciones a la vez.",
+    "parts": {
+      "cpu": "Ryzen 5 8600G",
+      "board": "B650M",
+      "ram": "16 GB (2×8) DDR5",
+      "speed": "4800 MT/s",
+      "disk": "SSD NVMe de 500 GB",
+      "gpu": "Radeon integrados",
+      "case": "3 ventiladores ARGB",
+      "psu": "550 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "gaming-1",
+    "name": "Gaming 1",
+    "family": "gaming",
+    "photo": "rx-noche.webp",
+    "alt": "Torre negra con tres ventiladores violetas",
+    "description": "Para empezar a jugar títulos como Valorant o Rocket League.",
+    "parts": {
+      "cpu": "Ryzen 5 3600",
+      "board": "B450M",
+      "ram": "16 GB (2×8) DDR4",
+      "speed": "3200 MHz",
+      "disk": "SSD NVMe de 500 GB",
+      "gpu": "GTX 1650 4 GB",
+      "case": "3 ventiladores ARGB",
+      "psu": "550 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "gaming-2",
+    "name": "Gaming 2",
+    "family": "gaming",
+    "photo": "gaming-2.webp",
+    "alt": "Torre blanca con luces violetas",
+    "description": "Para jugar en Full HD con una gráfica Radeon dedicada.",
+    "parts": {
+      "cpu": "Ryzen 5 5600",
+      "board": "B550M",
+      "ram": "16 GB (2×8) DDR4",
+      "speed": "3200 MHz",
+      "disk": "SSD NVMe de 500 GB",
+      "gpu": "RX 5600 XT 6 GB",
+      "case": "3 ventiladores ARGB",
+      "psu": "600 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "gaming-3",
+    "name": "Gaming 3",
+    "family": "gaming",
+    "photo": "gaming-3.webp",
+    "alt": "Torre negra panorámica con iluminación violeta",
+    "description": "Para juegos en Full HD con 8 GB de memoria de video.",
+    "parts": {
+      "cpu": "Ryzen 5 5600",
+      "board": "B550M",
+      "ram": "16 GB (2×8) DDR4",
+      "speed": "3200 MHz",
+      "disk": "SSD NVMe de 500 GB",
+      "gpu": "RX 6600 8 GB",
+      "case": "3 ventiladores ARGB",
+      "psu": "600 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "gaming-4",
+    "name": "Gaming RTX",
+    "family": "gaming",
+    "photo": "gaming-4.webp",
+    "alt": "Torre Gaming RTX con iluminación RGB, imagen referencial",
+    "description": "Para jugar en Full HD y grabar tus partidas con la RTX 4060.",
+    "parts": {
+      "cpu": "Core i5-12400F",
+      "board": "B660M",
+      "ram": "16 GB (2×8) DDR4",
+      "speed": "3200 MHz",
+      "disk": "SSD NVMe de 1 TB",
+      "gpu": "RTX 4060 8 GB",
+      "case": "3 ventiladores ARGB",
+      "psu": "600 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "rendimiento-1",
+    "name": "Alto rendimiento 1",
+    "family": "rendimiento",
+    "photo": "performance-noche.webp",
+    "alt": "Torre negra panorámica con luces verde menta",
+    "description": "Para editar video, transmitir en vivo y crear contenido.",
+    "parts": {
+      "cpu": "Core i5-13400F",
+      "board": "B760M",
+      "gpu": "RTX 3060 12 GB",
+      "ram": "32 GB (2×16) DDR4",
+      "speed": "3200 MHz",
+      "psu": "650 W 80+ Bronze",
+      "disk": "SSD NVMe de 1 TB",
+      "case": "3 ventiladores ARGB"
+    }
+  },
+  {
+    "id": "rendimiento-2",
+    "name": "Alto rendimiento 2",
+    "family": "rendimiento",
+    "photo": "rendimiento-2.webp",
+    "alt": "Torre negra con ventiladores verdes y panel de vidrio",
+    "description": "Para juegos exigentes, modelado 3D y renderizado.",
+    "parts": {
+      "cpu": "Ryzen 5 7600",
+      "board": "B650M",
+      "gpu": "RTX 4070 12 GB",
+      "ram": "32 GB (2×16) DDR5",
+      "speed": "5600 MT/s",
+      "psu": "750 W 80+ Gold modular",
+      "disk": "SSD NVMe de 1 TB",
+      "case": "3 ventiladores ARGB"
+    }
+  },
+  {
+    "id": "rendimiento-3",
+    "name": "Studio RTX",
+    "family": "rendimiento",
+    "photo": "rendimiento-3.webp",
+    "alt": "Torre Studio RTX con iluminación RGB, imagen referencial",
+    "description": "Para editar video y trabajar con proyectos 3D con 12 GB de memoria gráfica.",
+    "parts": {
+      "cpu": "Ryzen 5 7600",
+      "board": "B650M",
+      "ram": "32 GB (2×16) DDR5",
+      "speed": "5600 MT/s",
+      "disk": "SSD NVMe de 1 TB",
+      "gpu": "RTX 3060 12 GB",
+      "case": "3 ventiladores ARGB",
+      "psu": "650 W 80+ Bronze"
+    }
+  },
+  {
+    "id": "rendimiento-4",
+    "name": "Pro RTX",
+    "family": "rendimiento",
+    "photo": "rendimiento-4.webp",
+    "alt": "Torre Pro RTX con iluminación RGB, imagen referencial",
+    "description": "Para renderizar escenas complejas y jugar en 1440p con 16 GB de memoria gráfica.",
+    "parts": {
+      "cpu": "Ryzen 7 7700",
+      "board": "B650M",
+      "ram": "32 GB (2×16) DDR5",
+      "speed": "5600 MT/s",
+      "disk": "2 SSD NVMe de 1 TB",
+      "gpu": "RTX 5060 Ti 16 GB",
+      "case": "3 ventiladores ARGB",
+      "psu": "750 W 80+ Gold modular"
+    }
+  }
+]

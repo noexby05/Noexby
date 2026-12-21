@@ -4,6 +4,9 @@
 const direct = document.getElementById("directo");
 const advisor = document.querySelector(".advisor");
 const whatsapp = direct.href;
+const tariffs = crearTarifas(shop.ventas);
+const money = value => value == null ? "A cotizar" : "S/ " + value.toLocaleString("es-PE", {maximumFractionDigits:2});
+const priceOf = item => item.parts ? tariffs.total(item.parts) : item.key === "gpu" ? tariffs.unit(item.name) : null;
 let viewingQuote = false;
 
 const products = [...document.querySelectorAll(".product")];
@@ -31,20 +34,20 @@ const economy = [
   {
     id: "basica-3100", name: "Básica Ryzen 3", use: "Gaming", photo: orders.find(pc => pc.id === "gaming-1").photo,
     description: "Para estudiar, navegar y jugar títulos ligeros. El Ryzen 3 3100 necesita una gráfica dedicada, por eso este armado incluye una GTX 1050.",
-    parts: {cpu: "Ryzen 3 3100", board: "MSI A520M-A PRO", ram: "8 GB DDR4",
-      speed: "3200 MHz", disk: "SSD NVMe de 256 GB", gpu: "GTX 1050 2 GB", case: "Mesh de 1 ventilador", psu: "500 W 80+ Bronze"}
+    parts: {cpu: "Ryzen 3 3100", board: "B450M", ram: "16 GB DDR4",
+      speed: "3200 MHz", disk: "SSD NVMe de 256 GB", gpu: "GTX 1050 2 GB", case: "Mesh de 1 ventilador", psu: "550 W 80+ Bronze"}
   },
   {
     id: "oficina-economica", name: "Oficina económica", use: "Trabajo de oficina", photo: orders[0].photo,
     description: "Para documentos, clases y navegación. El procesador incluye gráficos, así que puedes prescindir de una tarjeta dedicada.",
-    parts: {cpu: "Ryzen 5 4600G", board: "A520M", ram: "8 GB DDR4",
-      speed: "2666 MHz", disk: "SSD NVMe de 256 GB", gpu: "Radeon integrados", case: "Mesh de 1 ventilador", psu: "500 W 80+ Bronze"}
+    parts: {cpu: "Ryzen 5 4600G", board: "B450M", ram: "16 GB DDR4",
+      speed: "2666 MHz", disk: "SSD NVMe de 256 GB", gpu: "Radeon integrados", case: "Mesh de 1 ventilador", psu: "550 W 80+ Bronze"}
   },
   {
     id: "gaming-economica", name: "Gaming económica", use: "Gaming", photo: orders.find(pc => pc.id === "gaming-1").photo,
     description: "Para empezar con juegos ligeros. La GTX 1050 Ti se encarga de los gráficos y los 16 GB de RAM permiten usar varias aplicaciones.",
     parts: {cpu: "Core i3-10100F", board: "H510M", ram: "16 GB DDR4",
-      speed: "2666 MHz", disk: "SSD NVMe de 500 GB", gpu: "GTX 1050 Ti 4 GB", case: "Blanco o negro, 3 ventiladores", psu: "550 W 80+ Bronze"}
+      speed: "2666 MHz", disk: "SSD NVMe de 500 GB", gpu: "GTX 1050 Ti 4 GB", case: "3 ventiladores ARGB", psu: "550 W 80+ Bronze"}
   }
 ];
 const computers = [...orders, ...economy];
@@ -66,6 +69,8 @@ function compose(order) {
     ...specEntries(order).map(([label, value]) => "• " + label + ": " + value),
     ...(order.parts.pending ? ["Uso: " + order.description] : []),
     "",
+    ...(priceOf(order) ? ["Estimado sin envío: " + money(priceOf(order))] : []),
+    "Promoción: teclado y mouse de regalo por PC.",
     ...(order.amount ? ["Presupuesto: S/ " + order.amount] : []),
     ...(order.notes ? ["Detalles: " + order.notes] : []),
     "¿Me confirmas el precio en soles y la disponibilidad?"
@@ -92,6 +97,12 @@ function quotePreview(order, detailsOnly) {
   const extra = document.getElementById("selected-notes");
   extra.hidden = !order.notes;
   extra.textContent = "Detalles: " + order.notes;
+  const total = priceOf(order);
+  const over = total && order.amount && total > Number(order.amount);
+  document.getElementById("quote-total").textContent = total
+    ? `Estimado sin envío: ${money(total)}` + (over ? ` · Supera tu presupuesto por ${money(total-order.amount)}` : "")
+      + (!order.parts.condition ? " · SSD nuevo" : "")
+    : "Precio a consultar. Confirmaremos el total de esta combinación por WhatsApp.";
   if (detailsOnly) return;
   if (previewPhoto !== order.photo) {
     document.getElementById("selected-image").src = order.photo.src;
@@ -111,7 +122,7 @@ function quotePreview(order, detailsOnly) {
   document.getElementById("selected-parts").replaceChildren(...rows);
 }
 
-// Catálogo público de opciones, sin precios ni datos de compra.
+// Catálogo público de opciones.
 const intel1700 = {
   cpus: ["Core i5-12400F", "Core i3-12100F", "Core i3-13100F", "Core i5-13400F", "Core i5-14400F"],
   boards: ["H610M", "B660M", "B760M"]
@@ -434,13 +445,27 @@ const mobile = matchMedia("(max-width: 760px)");
 let activeFamily = familyButtons[0].dataset.family;
 function filterCatalog() {
   const home = document.body.classList.contains("home");
+  const low = Number(byId("min-price").value) || 0;
+  const high = byId("max-price").value === "" ? Infinity : Number(byId("max-price").value);
+  const sort = Number(byId("price-sort").value);
+  const inBudget = pc => !low && high === Infinity || priceOf(pc) != null && priceOf(pc) >= low && priceOf(pc) <= high;
+  const filtering = !home && Boolean(low || high !== Infinity || sort);
+  grid.classList.toggle("filtered", filtering);
+  byId("filters").hidden = home;
   families.hidden = home || !mobile.matches;
   for (const button of familyButtons) {
     button.setAttribute("aria-pressed", String(activeFamily === button.dataset.family));
   }
-  for (const product of products) {
-    product.hidden = !home && mobile.matches && product.dataset.family !== activeFamily;
+  for (const pc of orders) {
+    pc.card.hidden = !home && (!inBudget(pc) || mobile.matches && pc.card.dataset.family !== activeFamily);
+    pc.card.style.order = !home && sort ? (priceOf(pc) == null ? 9999999 : Math.round(sort*100*priceOf(pc))) : "";
   }
+  const count = products.filter(p => !p.hidden).length;
+  byId("filter-count").textContent = count ? `${count} ${count === 1 ? "equipo" : "equipos"}` :
+    "Sin coincidencias. Prueba otro presupuesto" + (mobile.matches ? " o categoría." : ".");
+  const options = economy.filter(pc => home || inBudget(pc)).sort((a,b) => sort*(priceOf(a)-priceOf(b)));
+  byId("economicas").hidden = !options.length;
+  byId("economicas").querySelector(".tiles").replaceChildren(...options.map(tile));
 }
 for (const button of familyButtons) {
   button.addEventListener("click", () => {
@@ -490,6 +515,9 @@ function compareModels() {
       heading.className = card.classList[1];
       heading.append(anchor(url, name + " ↗"));
     }
+    const costs = rows.insertRow();
+    label(costs, "Precio referencial", "row");
+    for (const pc of chosen) costs.insertCell().textContent = money(priceOf(pc));
     const fields = orderedParts.filter(key => key !== "pending" && chosen.some(order => order.parts[key]));
     if (!fields.length) fields.push("pending");
     for (const key of fields) {
@@ -724,6 +752,7 @@ function tile(item) {
     ? [item.parts.cpu, item.parts.ram, item.parts.gpu].filter(Boolean).join(" · ") || item.description
     : item.kind + (item.key === "gpu" ? " · Venta individual" : " · Solo en PC armada");
   copy.append(element("strong", item.name), element("small", sub));
+  if (item.parts || item.key === "gpu") copy.append(element("b", availability(item), "tile-price"));
   if (item.photo) {
     const thumb = item.photo.cloneNode();
     thumb.alt = "";
@@ -734,9 +763,6 @@ function tile(item) {
   link.append(copy, icon("out"));
   return link;
 }
-byId("economicas").hidden = false;
-byId("economicas").querySelector(".tiles").append(...economy.map(tile));
-
 const searchIndex = [...computers, ...pieces.values()].map(item => ({
   item, text: fold([item.parts ? "PC" : "", item.name, item.kind, item.key === "monitor" ? "monitores pantallas pulgadas" : "", item.description, ...item.specs.flat()].join(" "))
 }));
@@ -915,6 +941,7 @@ function fillDetail(item) {
     related.append(element("h2", "PCs con esta pieza"), tiles);
   }
   const canQuote = isPC || separate;
+  detailPurchase(item, canQuote);
   const inquire = byId("inquire");
   const tailor = byId("tailor");
   inquire.hidden = !canQuote;
@@ -1184,6 +1211,8 @@ function setCarousel(home) {
   schedule();
 }
 
+/* COMPRAS */
+
 // Navegación local con enlaces directos compatibles con GitHub Pages.
 const main = byId("principal");
 main.tabIndex = -1;
@@ -1205,6 +1234,7 @@ function route() {
     view === "busqueda" || links.some(a => a.hash === "#" + view) ? view : "inicio";
   const state = history.state || {};
   const home = page === "inicio";
+  byId("specials").hidden = !home;
   document.body.classList.toggle("home", home);
   const section = item ? byId("ficha") : listing ? byId("listado") : page === "pcs" ? band : byId(page);
   for (const el of sections) el.hidden = el !== section && !(home && el === band);
