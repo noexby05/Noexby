@@ -160,7 +160,8 @@ function createAdvisor() {
       state.intent=undefined;
       state.gpu=null;
       log.append(element("p",`${reset ? "¡Hola! Soy Nexo, el asesor virtual de NOEXBY. " : ""}Veo que estás mirando ${item.name}. ¿Qué te gustaría saber?`));
-      choices(item.key==="gpu" ? ["¿Cuánto cuesta?","¿Qué FPS da?","¿Es compatible?"] :
+      choices(isExtra(item.key) ? ["¿Cuánto cuesta?","Ver periféricos","Ver monitores"] :
+        item.key==="gpu" ? ["¿Cuánto cuesta?","¿Qué FPS da?","¿Es compatible?"] :
         item.parts ? ["¿Qué trae?","¿Incluye monitor?","Algo más barato"] : ["¿Es compatible?","¿Qué precio tiene?","Armar una PC"]);
     } else {
       log.append(element("p","¡Hola! Soy Nexo, el asesor virtual de NOEXBY. ¿Buscas tu primera PC, una mejora para tu equipo o tienes alguna duda sobre la tienda?"));

@@ -1,5 +1,5 @@
 // Nexo consulta las mismas fichas, precios y reglas que usa el cotizador.
-const advisorParts = [...pieces.values()].filter(item => ["cpu","board","gpu"].includes(item.key));
+const advisorParts = [...pieces.values()].filter(item => ["cpu","board","gpu"].includes(item.key) || isGear(item.key));
 function mentionedProducts(query) {
   const words = `-${query.replace(/\b(\d+)-mil\b/g,"$1mil").replace(/(rtx|gtx|rx)-?(\d{3,4})(ti|xt|super)?/g,(_,series,n,suffix)=>
     `${series}-${n}${suffix ? "-"+suffix : ""}`)}-`;
@@ -7,6 +7,7 @@ function mentionedProducts(query) {
   for (const item of [...computers,...advisorParts]) {
     let name = slug(item.name);
     if (item.key==="gpu") name=name.replace(/-\d+-gb$/,"");
+    if (isGear(item.key)) name=item.image;
     if (item.key==="cpu") name=name.replace(/^(core-|ryzen-\d-(pro-)?)/,"");
     const start = words.indexOf("-"+name+"-");
     if (start<0) continue;
@@ -83,7 +84,8 @@ function productAdvice(item,query) {
     message:info+" "+detail+(part ? " Solo lo ofrecemos como parte de una PC." :
       /stock|hay|disponib|tien/.test(query) || count===0 ? stock : ""),
     items:[item],build:Boolean(item.parts),
-    choices:item.key==="gpu" ? ["¿Qué FPS da?","¿Es compatible?","¿Hay stock?"] :
+    choices:isExtra(item.key) ? ["Ver monitores","Ver periféricos","Armar una PC"] :
+      item.key==="gpu" ? ["¿Qué FPS da?","¿Es compatible?","¿Hay stock?"] :
       item.parts ? ["¿Incluye monitor?","Algo más barato","¿Cómo la compro?"] : ["¿Es compatible?","Armar una PC"]
   };
 }
@@ -145,7 +147,23 @@ function advisorAnswer(text,state) {
   if (/garantia|devolucion|soporte|reclamo/.test(q)) return says(shop.garantia || "La garantía depende de cada pieza. Antes de comprar, pide el plazo y la cobertura por escrito. Si ya compraste, indícanos por WhatsApp el equipo y la fecha para revisar tu caso.");
   if (/pagar|pagos?|yape|plin|transferencia|cuotas|tarjeta-de-credito/.test(q))
     return says(shop.pagos.length ? `Puedes pagar con ${shop.pagos.join(", ")}. Confirma los datos con la tienda antes del abono.` : "Coordinamos el pago contigo por WhatsApp. Si prefieres Yape, Plin, tarjeta o transferencia, pregúntanos si está disponible antes de abonar.");
-  if (/promo|regal|teclado|mouse|oferta|descuento/.test(q)) return says("¡Hay un combo de regalo! Cada PC incluye un teclado y un mouse. Si compras solo una gráfica, la promoción no aplica.",["Quiero una PC gamer","Quiero estudiar"]);
+  if (/promo|regal|gratis|oferta|descuento/.test(q)) return says("Cada PC incluye un combo de teclado y mouse de regalo. Los modelos ATTACK SHARK, AULA y AJAZZ se cotizan aparte.",["Ver periféricos","Quiero una PC gamer","Quiero estudiar"]);
+  if (!matches.length && /periferic|teclado|mouse|raton|(?:at+ack-?)?shark|aula|ajazz/.test(q)) {
+    const keyboard=/teclado|aula|ajazz/.test(q);
+    const mouse=/mouse|raton|shark/.test(q);
+    const items=advisorParts.filter(i=>isGear(i.key) && (keyboard===mouse || i.key===(keyboard ? "keyboard" : "mouse")));
+    state.last=items;
+    state.subject=items[0];
+    return {message:"Puedes añadir estos modelos a tu PC en el cotizador. Se cotizan aparte del combo de regalo.",items,
+      choices:items.map(i=>i.name),link:["#componentes/perifericos","Ver teclados y mouse"]};
+  }
+  if (!matches.length && (/monitores|pantallas|ver-monitor|precio-del-monitor|monitor-de-\d/.test(q) || /^(?:un-)?monitor$/.test(q))) {
+    const options=monitors.filter(i=>!/\b(?:22|24|27)\b/.test(q) || q.includes(i.name.match(/\d+/)[0]));
+    return {message:"Estos son los monitores disponibles para cotizar dentro de tu armado. Elige el tamaño y la frecuencia en «Monitor».",
+      items:options,link:["#componentes/monitores","Ver todos los monitores"]};
+  }
+  if (/ssd|disco/.test(q) && /nuevo|usado|estado|segunda/.test(q))
+    return says("Todos los SSD del cotizador son nuevos. Puedes elegir el tipo y la capacidad en Almacenamiento.",null,["#contacto","Ir al cotizador"]);
   if (/pdf|descarg|imprimir/.test(q)) return says("En el cotizador, elige una PC y pulsa «Descargar PDF». Para varios equipos, agrégalos al carrito y descarga una sola cotización. Los datos del cliente son opcionales.",null,["#contacto","Ir al cotizador"]);
   if (/como-(?:la-|lo-|se-|puedo-)?(?:compro|comprar|pido|pedir|cotizo|cotizar)|hacer-(?:un-)?pedido|carrito/.test(q))
     return says("Añade el equipo al carrito y elige «Enviar pedido por WhatsApp». Ahí confirmamos stock, precio y envío antes de que pagues.",null,chosen?.url ? [chosen.url,"Ver "+chosen.name] : ["#pcs","Ver las PCs"]);

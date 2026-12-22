@@ -31,6 +31,7 @@ try {
         if (!$headers -or $cells.J -ne 'OK' -or $cells.H -notmatch '^\d+(\.\d+)?$' -or [double]$cells.H -le 0) { continue }
         # Lista cerrada de componentes. No exportar otras hojas ni columnas.
         $name = $cells.B.Trim().ToUpperInvariant()
+        if ($name -match '^SSD/NVME ' -and $name -notmatch ' NUEVO$') { continue }
         if ($name -match '^(H\d|B\d|A\d|I[35]-|RYZEN |DDR[45] |SSD/NVME |GTX |RTX |RX |CASE |[0-9]+W |MONITOR |COOLER |L.QUIDA )') {
             $prices[$name] = [math]::Round([double]$cells.H,2)
         }

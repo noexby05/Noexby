@@ -188,7 +188,7 @@ function makeQuotePDF(lines,customer) {
     circuit(200,99,-.65,-.65);
   }
   const widths=[14,33,64,29,25,25];
-  const categories={cpu:"Procesador",board:"Placa madre",ram:"Memoria RAM",disk:"Almacenamiento",gpu:"Tarjeta gráfica",psu:"Fuente de poder",case:"Case",cooler:"Refrigeración",monitor:"Monitor"};
+  const categories={cpu:"Procesador",board:"Placa madre",ram:"Memoria RAM",disk:"Almacenamiento",gpu:"Tarjeta gráfica",psu:"Fuente de poder",case:"Case",cooler:"Refrigeración",monitor:"Monitor",keyboard:"Teclado",mouse:"Mouse"};
   function series(key,name) {
     if (key==="cpu") return /Ryzen/.test(name) ? "AMD" : /Core/.test(name) ? "Intel" : "-";
     if (key==="gpu") return /RTX|GTX/.test(name) ? "NVIDIA" : /Radeon|RX/.test(name) ? "AMD" : "-";
@@ -196,6 +196,7 @@ function makeQuotePDF(lines,customer) {
     if (key==="ram") return name.match(/Kingston|JUHOR|DDR[45]/)?.[0] || "-";
     if (key==="disk") return name.match(/NVMe|SATA/)?.[0] || "-";
     if (key==="psu") return name.match(/80\+ \w+/)?.[0] || "-";
+    if (isGear(key)) return name.match(/^(ATTACK SHARK|AULA|AJAZZ)/)?.[0] || "-";
     return "Por confirmar";
   }
   function cells(values,y,h,head=false) {
@@ -231,25 +232,25 @@ function makeQuotePDF(lines,customer) {
     text(`Pág. ${pdf.getNumberOfPages()}`,199,295,6.8,false,ink,"right");
   }
   function totals() {
-    const complete=lines.every(({item}) => priceOf(item)!=null);
-    const amount=complete ? lines.reduce((n,{item,qty})=>n+Math.round(priceOf(item)*100)*qty,0)/100 : null;
+    const {total:amount,subtotal}=quoteAmounts(lines);
+    const pendingExtras=amount==null && subtotal!=null;
     const watermark=canvas(420,126,ctx=>{
       ctx.globalAlpha=.085;ctx.drawImage(logo,20,-122,360,300);
     });
     pdf.addImage(watermark,"PNG",10,204,99,29.7);
     if (lines.some(({item})=>item.parts)) {
       drawIcon("gift",14,208,7,violet);
-      text("Teclado y mouse de regalo por cada PC",24,213,9,true,violet);
+      text("Teclado y mouse de regalo · Extras aparte",24,213,9,true,violet);
     }
-    text("Cotización referencial. No reserva stock ni constituye",14,223,8);
-    text("un comprobante de pago.",14,227.5,8);
+    text(pendingExtras ? "El subtotal no incluye periféricos por cotizar." : "Cotización referencial. No reserva stock ni constituye",14,223,8);
+    text(pendingExtras ? "No reserva stock ni constituye comprobante de pago." : "un comprobante de pago.",14,227.5,8);
     strip(10,233,99);
     for (const [i,key] of ["SUBTOTAL","ENVÍO"].entries()) {
       const y=204+i*8.6;
       box(113,y,87,7.7,white,line,1.4);
       box(113,y,40,7.7,ink,null,1.4);
       text(key,116,y+5.2,8,true,white);
-      text(i ? "No incluido" : soles(amount),197,y+5.2,9,true,ink,"right");
+      text(i ? "No incluido" : soles(subtotal),197,y+5.2,9,true,ink,"right");
     }
     box(113,221.4,87,12.5,night,"#1ed8bc",2.8);
     drawIcon("wallet",116,224,6.5,mint);
@@ -257,7 +258,7 @@ function makeQuotePDF(lines,customer) {
     text(soles(amount),197,229.7,14.8,true,mint,"right",39);
     box(10,239,190,28,white,line,2.5);
     const info=[
-      ["shield","GARANTÍA",shop.garantia || "Según condición del componente."],
+      ["shield","GARANTÍA",shop.garantia || "Según el componente."],
       ["truck","ENTREGA",shop.envios || "Sujeta a stock y coordinación."],
       ["card","FORMA DE PAGO",shop.pagos.join(" / ") || "A coordinar con el cliente."],
       ["notes","OBSERVACIONES","Precios sujetos a confirmación."]
@@ -287,9 +288,11 @@ function makeQuotePDF(lines,customer) {
     font(7.6,false);
     const note=[item.amount ? "Presupuesto: "+soles(Number(item.amount)) : "",clean(item.notes)].filter(Boolean).join(" · ");
     const notes=note ? pdf.splitTextToSize(note,180) : [];
-    const height=7+rows.length*7+notes.length*3.6+(notes.length ? 2 : 0);
+    const fixedHeight=7+notes.length*3.6+(notes.length ? 2 : 0);
     const last=index===lines.length-1;
-    if (y+height>(last ? 201 : 267)) nextPage();
+    const limit=last ? 201 : 267;
+    if (index && y+fixedHeight+rows.length*7>limit) nextPage();
+    const rowHeight=Math.max(4.8,Math.min(7,(limit-y-fixedHeight)/rows.length));
     box(10,y,190,7,"#e7e7fe",line);
     text(`${qty} x ${item.name}`,13,y+4.8,8.5,true,violet,"left",125);
     const price=priceOf(item);
@@ -298,10 +301,10 @@ function makeQuotePDF(lines,customer) {
     rows.forEach((row,i)=>{
       const count=qty*(row.qty || 1);
       const name=row.name || "Por recomendar";
-      box(10,y,190,7,i%2 ? light : white,line);
+      box(10,y,190,rowHeight,i%2 ? light : white,line);
       cells([count,categories[row.key],name,series(row.key,name),row.price===0 ? "Incluido" : soles(row.price),
-        soles(row.price==null ? null : count*row.price)],y,7);
-      y+=7;
+        soles(row.price==null ? null : count*row.price)],y,rowHeight);
+      y+=rowHeight;
     });
     if (notes.length) {
       y+=2;
@@ -309,6 +312,7 @@ function makeQuotePDF(lines,customer) {
     }
     y+=2;
   }
+  if (y>204) { foot(); pdf.addPage(); header(false); }
   totals();
   foot();
   return {pdf,number};

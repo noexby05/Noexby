@@ -22,20 +22,21 @@ function crearTarifas(ventas) {
     const size = ram?.[2] ? ram[2] + "X" + ram[3] : ram?.[1];
     const memory = ram && !p.ramModel && p.speed ? unit(`${ram[4]} ${size}GB ${parseInt(p.speed)}MHZ`) : null;
     const capacity = drives && drives[2] + (drives[3] === "TB" ? " TERA" : "GB");
-    const disk = drives ? unit(`SSD/NVME ${capacity} ${p.condition || "Nuevo"}`) : null;
+    const disk = drives ? unit(`SSD/NVME ${capacity} NUEVO`) : null;
     const bundled = p.case?.endsWith("con fuente");
     const rows = [
       {key:"cpu",name:p.cpu,price:unit(p.cpu)},
       {key:"board",name:p.board,price:unit(p.board)},
       {key:"ram",name:p.ramModel || [p.ram,p.speed].filter(Boolean).join(" · "),price:memory},
-      {key:"disk",name:[drives?.[1] ? "SSD NVMe de 1 TB" : p.disk, p.condition || (drives ? "Nuevo" : "")].filter(Boolean).join(" · "),
+      {key:"disk",name:drives?.[1] ? "SSD NVMe de 1 TB" : p.disk,
         price:disk,qty:drives?.[1] ? 2 : 1},
       {key:"gpu",name:p.gpu,price:p.gpu === "Radeon integrados" ? 0 : unit(p.gpu)},
       {key:"psu",name:bundled ? "Incluida en el case" : p.psu,price:bundled ? 0 : unit(p.psu)},
       {key:"case",name:p.case,price:unit(boxes[p.case])}
     ];
-    if (p.cooler) rows.push({key:"cooler",name:p.cooler,price:unit(p.cooler)});
-    if (p.monitor) rows.push({key:"monitor",name:p.monitor,price:unit(p.monitor)});
+    for (const key of ["cooler","monitor","keyboard","mouse"]) {
+      if (p[key]) rows.push({key,name:p[key],price:unit(p[key])});
+    }
     return rows;
   }
   function total(p) {

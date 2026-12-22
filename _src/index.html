@@ -110,7 +110,7 @@
         </svg>
         <span class="wordmark"><svg viewBox="0 0 151 32" aria-hidden="true"><use href="#marca"/></svg><span>Tech &amp; Performance</span></span></a>
       <form id="shop-search" role="search" aria-label="Buscar en NOEXBY" action="#busqueda" autocomplete="off" hidden>
-        <input id="shop-query" type="search" aria-label="Busca PCs, gráficas, monitores" aria-controls="quick-results" placeholder="Buscar PCs y componentes" enterkeyhint="search" spellcheck="false" maxlength="100">
+          <input id="shop-query" type="search" aria-label="Busca PCs, componentes, monitores y periféricos" aria-controls="quick-results" placeholder="Buscar PCs y componentes" enterkeyhint="search" spellcheck="false" maxlength="100">
         <button type="submit" class="lookup" aria-label="Buscar en el catálogo"><svg class="icon" aria-hidden="true"><use href="#search"/></svg></button>
         <div id="quick-results" hidden></div>
         <span class="sr-only" id="quick-count" role="status"></span>
@@ -135,6 +135,7 @@
         <a href="#contacto">Cotizador</a>
         <a href="#componentes">Componentes</a>
         <a href="#componentes/monitores" class="nav-monitors">Monitores</a>
+        <a href="#componentes/perifericos" class="nav-gear">Periféricos</a>
         <a href="#nosotros">Nosotros</a>
       </nav>
     </div>
@@ -194,7 +195,7 @@
         <p>Un combo de regalo por cada PC que compres.</p>
         <a href="#pcs">Elegir PC →</a>
       </aside>
-      <section class="wrap gpu-picks" aria-labelledby="gpu-title">
+      <section class="wrap gpu-picks showcase-row" aria-labelledby="gpu-title">
         <div class="section-head">
           <h2 id="gpu-title">Gráficas recomendadas</h2>
           <a href="#componentes/graficas">Ver todas →</a>
@@ -250,6 +251,23 @@
         </div>
         <div id="more" hidden>
           <div class="rail" aria-hidden="true"><span></span></div><a class="button secondary" href="#pcs">Ver las 12 PCs armadas →</a></div>
+        <section class="monitor-picks showcase-row" aria-labelledby="monitor-title">
+          <div class="section-head">
+            <h2 id="monitor-title">Monitores</h2>
+            <a href="#componentes/monitores">Ver todos →</a>
+          </div>
+          <div id="monitor-controls" class="slider-controls" hidden></div>
+          <div id="monitor-list" role="region" aria-roledescription="carrusel" aria-labelledby="monitor-title"></div>
+          <p class="hint">Precios con tu PC · Imágenes referenciales</p>
+        </section>
+        <section class="gear-picks" aria-labelledby="gear-title">
+          <div class="section-head">
+            <h2 id="gear-title">Teclados y mouse</h2>
+            <a href="#componentes/perifericos">Ver todos →</a>
+          </div>
+          <div id="gear-list"></div>
+          <p class="hint">Modelos opcionales. Se cotizan aparte del combo de regalo.</p>
+        </section>
         <section id="economicas" hidden>
           <h2>PCs económicas</h2>
           <p class="hint">Elige una de estas tres opciones y ajusta las piezas a tu presupuesto.</p>
@@ -296,7 +314,7 @@
             </div>
             <div class="finder">
               <svg class="icon" aria-hidden="true"><use href="#search"/></svg>
-              <input id="buscar" type="search" aria-label="Buscar procesador, placa, tarjeta gráfica o monitor" placeholder="Buscar pieza o monitor" autocomplete="off" spellcheck="false" aria-controls="resultados" aria-describedby="sugerencias" maxlength="60">
+              <input id="buscar" type="search" aria-label="Buscar procesador, placa, gráfica, monitor, teclado o mouse" placeholder="Buscar pieza, monitor o periférico" autocomplete="off" spellcheck="false" aria-controls="resultados" aria-describedby="sugerencias" maxlength="60">
               <span id="sugerencias" class="sr-only" role="status"></span>
               <div id="resultados" hidden></div>
             </div>
@@ -336,15 +354,6 @@
               </label>
               <label>Gráficos
                 <select data-part="gpu"></select>
-              </label>
-              <label>Monitor <small>(opcional)</small>
-                <select data-part="monitor">
-                  <option value="">Sin monitor</option>
-                  <option>Monitor de 22″ · 60/75 Hz</option>
-                  <option>Monitor de 24″ · 75/100 Hz</option>
-                  <option>Monitor de 24″ · 120/144 Hz</option>
-                  <option>Monitor de 27″ · 144 Hz</option>
-                </select>
               </label>
             </div>
             <p id="compatibility" role="status" aria-atomic="true"></p>
@@ -394,11 +403,39 @@
                 <label>Velocidad de RAM
                   <select data-part="speed"></select>
                 </label>
-                <label>Estado del SSD
-                  <select data-part="condition"><option value="">Indistinto</option><option>Nuevo</option><option>Usado</option></select>
-                </label>
               </div>
             </details>
+            <section class="setup" aria-labelledby="screen-heading">
+              <div class="spec-heading">
+                <h3 id="screen-heading">Monitor</h3>
+                <a href="#componentes/monitores">Ver monitores →</a>
+              </div>
+              <div class="screen-choice">
+                <img id="screen-preview" alt="">
+                <label>Tamaño y frecuencia <small>(opcional)</small>
+                  <select data-part="monitor">
+                    <option value="">Sin monitor</option>
+                    <option>Monitor de 22″ · 60/75 Hz</option>
+                    <option>Monitor de 24″ · 75/100 Hz</option>
+                    <option>Monitor de 24″ · 120/144 Hz</option>
+                    <option>Monitor de 27″ · 144 Hz</option>
+                  </select>
+                </label>
+              </div>
+              <div class="spec-heading">
+                <h3 id="gear-heading">Teclado y mouse</h3>
+                <a href="#componentes/perifericos">Ver modelos →</a>
+              </div>
+              <div class="fields" role="group" aria-labelledby="gear-heading">
+                <label>Teclado <small>(opcional)</small>
+                  <select data-part="keyboard"><option value="">Sin teclado adicional</option></select>
+                </label>
+                <label>Mouse <small>(opcional)</small>
+                  <select data-part="mouse"><option value="">Sin mouse adicional</option></select>
+                </label>
+              </div>
+              <p>Tu PC incluye un combo de regalo. Los modelos que elijas aquí se cotizan aparte.</p>
+            </section>
             <label>Presupuesto en soles <small>(opcional)</small>
               <input id="monto" type="number" min="1" step="1" inputmode="numeric" placeholder="Ej. 2500">
             </label>
@@ -447,7 +484,7 @@
         <div>
           <span class="availability">Venta individual</span>
           <h3>Tarjetas gráficas</h3>
-          <p>Encuentra una NVIDIA GeForce o AMD Radeon para tu PC. Consulta por modelos nuevos o de segunda.</p>
+          <p>Encuentra una NVIDIA GeForce o AMD Radeon para tu PC. Consulta precio y disponibilidad.</p>
           <span class="go">Ver gráficas →</span>
         </div>
       </a>
@@ -506,7 +543,7 @@
       </div>
       <dl id="valores" aria-label="Nuestros valores">
         <div><dt>Respeto</dt><dd>Partimos de tus necesidades y de cuánto quieres gastar.</dd></div>
-        <div><dt>Responsabilidad</dt><dd>Te explicamos qué incluye tu equipo y qué piezas son nuevas o usadas.</dd></div>
+        <div><dt>Responsabilidad</dt><dd>Armamos tu equipo con componentes nuevos y te explicamos qué incluye.</dd></div>
         <div><dt>Confianza</dt><dd>Te explicamos qué incluye la cotización y resolvemos tus dudas antes y después de la compra.</dd></div>
         <div><dt>Amabilidad</dt><dd>Te explicamos las opciones con paciencia, incluso si es tu primera PC.</dd></div>
         <div><dt>Empatía</dt><dd>Escuchamos lo que necesitas para estudiar, trabajar o jugar y buscamos una opción que puedas pagar.</dd></div>
@@ -534,6 +571,7 @@
         <a href="#contacto">Personalizar PC</a>
         <a href="#componentes/graficas">Tarjetas gráficas</a>
         <a href="#componentes/monitores">Monitores</a>
+        <a href="#componentes/perifericos">Teclados y mouse</a>
         <a href="#nosotros">Sobre NOEXBY</a>
         <button type="button" id="privacy">Privacidad y datos</button>
         <button type="button" id="claims">Reclamos y atención</button>

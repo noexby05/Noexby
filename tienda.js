@@ -4,9 +4,31 @@
 const direct = document.getElementById("directo");
 const advisor = document.querySelector(".advisor");
 const whatsapp = direct.href;
-const tariffs = crearTarifas(shop.ventas);
+const tariffs = crearTarifas({...shop.ventas,...shop.perifericos});
 const money = value => value == null ? "A cotizar" : "S/ " + value.toLocaleString("es-PE", {maximumFractionDigits:2});
-const priceOf = item => item.parts ? tariffs.total(item.parts) : item.key === "gpu" ? tariffs.unit(item.name) : null;
+const isGear = key => key === "keyboard" || key === "mouse";
+const isExtra = key => key === "monitor" || isGear(key);
+const priceOf = item => item.parts ? tariffs.total(item.parts) :
+  (item.key === "gpu" || isExtra(item.key)) ? tariffs.unit(item.name) : null;
+// Si falta la tarifa de un periférico, conservar el subtotal conocido sin
+// presentar el accesorio como gratuito ni el importe parcial como total.
+function quoteAmounts(lines) {
+  let cents=0, complete=true;
+  for (const {item,qty} of lines) {
+    let price=priceOf(item);
+    if (price==null && item.parts) {
+      const parts={...item.parts};
+      for (const key of ["keyboard","mouse"]) {
+        if (parts[key] && tariffs.unit(parts[key])==null) delete parts[key];
+      }
+      complete=false;
+      price=tariffs.total(parts);
+    }
+    if (price==null) return {total:null,subtotal:null};
+    cents+=qty*Math.round(price*100);
+  }
+  return {total:complete ? cents/100 : null,subtotal:cents/100};
+}
 let viewingQuote = false;
 
 const products = [...document.querySelectorAll(".product")];
@@ -52,12 +74,13 @@ const economy = [
 ];
 const computers = [...orders, ...economy];
 partNames.pending = "Componentes";
-partNames.monitor = "Pantalla";
-const orderedParts = ["pending", "platform", "cpu", "board", "ram", "ramModel", "speed", "disk", "condition", "gpu", "case", "psu", "cooler", "monitor"];
+partNames.monitor = "Monitor";
+const orderedParts = ["pending", "platform", "cpu", "board", "ram", "ramModel", "speed", "disk", "gpu", "case", "psu", "cooler", "monitor", "keyboard", "mouse"];
 const specEntries = order => orderedParts.filter(key => order.parts[key])
   .map(key => [partNames[key], order.parts[key]]);
 
 function compose(order) {
+  const {total,subtotal}=quoteAmounts([{item:order,qty:1}]);
   const purpose = order.use === "Necesito orientación"
     ? ". Necesito orientación para elegir los componentes"
     : " para " + order.use.toLowerCase();
@@ -69,7 +92,8 @@ function compose(order) {
     ...specEntries(order).map(([label, value]) => "• " + label + ": " + value),
     ...(order.parts.pending ? ["Uso: " + order.description] : []),
     "",
-    ...(priceOf(order) ? ["Estimado sin envío: " + money(priceOf(order))] : []),
+    ...(total ? ["Estimado sin envío: " + money(total)] : subtotal ?
+      ["Subtotal sin los periféricos por cotizar: " + money(subtotal)] : []),
     "Promoción: teclado y mouse de regalo por PC.",
     ...(order.amount ? ["Presupuesto: S/ " + order.amount] : []),
     ...(order.notes ? ["Detalles: " + order.notes] : []),
@@ -97,11 +121,11 @@ function quotePreview(order, detailsOnly) {
   const extra = document.getElementById("selected-notes");
   extra.hidden = !order.notes;
   extra.textContent = "Detalles: " + order.notes;
-  const total = priceOf(order);
+  const {total,subtotal} = quoteAmounts([{item:order,qty:1}]);
   const over = total && order.amount && total > Number(order.amount);
   document.getElementById("quote-total").textContent = total
     ? `Estimado sin envío: ${money(total)}` + (over ? ` · Supera tu presupuesto por ${money(total-order.amount)}` : "")
-      + (!order.parts.condition ? " · SSD nuevo" : "")
+    : subtotal ? `Subtotal: ${money(subtotal)} · Falta cotizar: ${[order.parts.keyboard,order.parts.mouse].filter(name=>name && tariffs.unit(name)==null).join(", ")}.`
     : "Precio a consultar. Confirmaremos el total de esta combinación por WhatsApp.";
   if (detailsOnly) return;
   if (previewPhoto !== order.photo) {
@@ -116,6 +140,7 @@ function quotePreview(order, detailsOnly) {
     const detail = document.createElement("dd");
     term.textContent = label;
     appendValue(detail, value);
+    if (["Monitor","Teclado","Mouse"].includes(label)) detail.append(" · "+money(tariffs.unit(value)));
     row.append(term, detail);
     return row;
   });
@@ -291,13 +316,13 @@ function loadDraft() {
     Object.keys(platforms).find(key => platforms[key].cpus.includes(parts.cpu)) || "Ryzen AM4";
   options(controls.platform, keys, platform);
   syncPlatform(parts);
-  for (const key of ["case", "condition", "cooler", "monitor", "disk"]) {
+  for (const key of ["case", "cooler", "monitor", "keyboard", "mouse", "disk"]) {
     const el = controls[key];
     el.value = parts[key] || "";
     if (el.selectedIndex < 0) el.selectedIndex = 0;
   }
   syncPower(parts.psu);
-  document.getElementById("extras").open = Boolean(saved && (parts.speed || parts.condition || parts.cooler || parts.psu || parts.case));
+  document.getElementById("extras").open = Boolean(saved && (parts.speed || parts.cooler || parts.psu || parts.case));
   recordOrder();
 }
 
@@ -314,8 +339,29 @@ for (const [platform, config] of Object.entries(platforms)) {
 for (const group of Object.values(graphics)) {
   for (const gpu of group) catalog.push({key: "gpu", value: gpu});
 }
-for (const {value} of controls.monitor.options) {
-  if (value) catalog.push({key:"monitor", value});
+for (const option of controls.monitor.options) {
+  const value=option.value;
+  if (!value) continue;
+  option.value=value;
+  option.textContent=value.replace("Monitor de ","")+" · "+money(tariffs.unit(value));
+  catalog.push({key:"monitor",value});
+}
+const gearModels = [
+  {key:"keyboard",value:"AULA F87",image:"f87",specs:[["Formato","TKL · 87 teclas"],["Tipo","Mecánico"],["Marca","AULA"]],
+    description:"Teclado sin bloque numérico, con flechas y teclas de función. Deja más espacio para el mouse."},
+  {key:"keyboard",value:"AJAZZ AK820",image:"ak820",specs:[["Formato","75 % · con perilla"],["Conexión","USB-C con cable"],["Tipo","Mecánico"],["Marca","AJAZZ"]],
+    description:"Teclado mecánico compacto con perilla de volumen y flechas dedicadas."},
+  ...[["X6","26 000"],["X11","22 000"]].map(([model,dpi])=>({
+    key:"mouse",value:"ATTACK SHARK "+model,image:model.toLowerCase(),
+    specs:[["Sensibilidad","Hasta "+dpi+" DPI"],["Conexión","2.4 GHz, Bluetooth o USB-C"],["Carga","Base de carga"],["Marca","ATTACK SHARK"]],
+    description:"Mouse gamer con tres modos de conexión y base de carga. Puedes usarlo con cable o de forma inalámbrica."
+  }))
+];
+for (const item of gearModels) {
+  const {key,value}=item;
+  const price=tariffs.unit(value);
+  controls[key].add(new Option(price==null ? value : value+" · "+money(price),value));
+  catalog.push(item);
 }
 function clearSearch() {
   search.value = "";
@@ -325,11 +371,13 @@ function clearSearch() {
 }
 function pick(item) {
   const parts = readParts();
-  if (item.key === "monitor") {
-    controls.monitor.value = item.value;
+  if (isExtra(item.key)) {
+    const field=controls[item.key];
+    field.value = item.value;
     recordOrder();
     clearSearch();
-    controls.monitor.focus({preventScroll:true});
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:"center"});
     return;
   }
   if (item.platform) controls.platform.value = item.platform;
@@ -343,7 +391,7 @@ function pick(item) {
   clearSearch();
   controls[item.key].focus({preventScroll:true});
 }
-const normalized = str => str.toLowerCase().replace(/[\s-]/g, "");
+const normalized = str => str.toLowerCase().replace(/[\s-]/g, "").replace("atackshark","attackshark");
 function findParts() {
   const query = normalized(search.value).replace(/pantallas?|monitores/, "monitor").replace("monitorde", "monitor");
   suggestions.replaceChildren();
@@ -357,6 +405,7 @@ function findParts() {
       const term = query.replace(/["″]|pulgadas?|hz/g, "");
       return term && normalized(item.value.replace("Monitor de ", "Monitor")).replace(/["″·]/g, "").includes(term);
     }
+    if (isGear(item.key)) return normalized(partNames[item.key]+item.value).includes(query.replace(/^teclados/,"teclado"));
     return normalized(item.value + (item.platform || "")).includes(query);
   })
     .sort((a, b) => Number(normalized(b.value).endsWith(query)) - Number(normalized(a.value).endsWith(query)));
@@ -370,7 +419,7 @@ function findParts() {
     const button = document.createElement("button");
     button.type = "button";
     const tag = document.createElement("small");
-    tag.textContent = item.platform || (item.key === "monitor" ? "Pantalla" : "Tarjeta gráfica");
+    tag.textContent = item.platform || (isExtra(item.key) ? partNames[item.key]+" · "+money(tariffs.unit(item.value)) : "Tarjeta gráfica");
     button.append(item.value, tag);
     button.addEventListener("click", () => pick(item));
     suggestions.append(button);
@@ -591,6 +640,7 @@ const fold = text => slug(text).replaceAll("-", "");
 const groups = {
   graficas: {title: "Tarjetas gráficas", key: "gpu"},
   monitores: {title:"Monitores", key:"monitor", image:"monitor", hint:"22″, 24″ y 27″ · Hasta 144 Hz"},
+  perifericos: {title:"Teclados y mouse", key:"perifericos", image:"f87", hint:"AULA, AJAZZ y ATTACK SHARK"},
   procesadores: {title: "Procesadores", key: "cpu", image: "ryzen", hint: "AMD Ryzen e Intel Core"},
   memoria: {title: "Memorias RAM", key: "ram", image: "ddr4", hint: "DDR4 y DDR5"},
   placas: {title: "Placas madre", key: "board", image: "asus-am4", hint: "ASUS, MSI y más"},
@@ -601,6 +651,7 @@ const groups = {
 };
 // Miniaturas incluidas en el HTML. La foto grande se carga al abrir una ficha.
 const thumbnails = /* FOTOS_PIEZAS */ {};
+byId("screen-preview").src=thumbnails.monitor;
 function reference(file, full = false) {
   const image = new Image();
   image.alt = "";
@@ -641,8 +692,12 @@ for (const name of psuOptions.filter(val => /^\d/.test(val))) {
     ["Modelo exacto", "Por confirmar"]], "fuente-atx",
     "Revisamos la potencia y los conectores que necesitan el procesador y la gráfica de tu armado.");
 }
-for (const {key, value} of catalog) {
+for (const {key, value, image:gearImage, specs:gearSpecs, description} of catalog) {
   if (key === "gpu" || linksByName.has(value)) continue;
+  if (isGear(key)) {
+    addPiece(key,value,gearSpecs,gearImage,description+" Se cotiza aparte del combo de regalo.");
+    continue;
+  }
   if (key === "monitor") {
     const [size, rate] = value.replace("Monitor de ", "").split(" · ");
     addPiece(key, value, [["Tamaño", size], ["Frecuencia", rate.replace("/", " Hz o ")],
@@ -685,7 +740,7 @@ for (const key of ["disk", "case", "cooler"]) {
     if (!value || value === pending) continue;
     if (key === "disk") {
       const [format, capacity] = value.split(" de ");
-      addPiece(key, value, [["Capacidad", capacity], ["Tipo", format], ["Estado", "Nuevo o usado, a elegir"]], "nvme");
+      addPiece(key, value, [["Capacidad", capacity], ["Tipo", format]], "nvme","SSD nuevo para tu PC armada.");
     } else if (key === "case") {
       const plain = value.startsWith("Cerrado");
       const fan = value.match(/(\d) ventilador/);
@@ -752,7 +807,7 @@ function tile(item) {
     ? [item.parts.cpu, item.parts.ram, item.parts.gpu].filter(Boolean).join(" · ") || item.description
     : item.kind + (item.key === "gpu" ? " · Venta individual" : " · Solo en PC armada");
   copy.append(element("strong", item.name), element("small", sub));
-  if (item.parts || item.key === "gpu") copy.append(element("b", availability(item), "tile-price"));
+  if (item.parts || item.key === "gpu" || isExtra(item.key)) copy.append(element("b", availability(item), "tile-price"));
   if (item.photo) {
     const thumb = item.photo.cloneNode();
     thumb.alt = "";
@@ -764,18 +819,23 @@ function tile(item) {
   return link;
 }
 const searchIndex = [...computers, ...pieces.values()].map(item => ({
-  item, text: fold([item.parts ? "PC" : "", item.name, item.kind, item.key === "monitor" ? "monitores pantallas pulgadas" : "", item.description, ...item.specs.flat()].join(" "))
+  item, text: fold([item.parts ? "PC" : "", item.name, item.kind, item.key === "monitor" ? "monitores pantallas pulgadas" :
+    isGear(item.key) ? "periféricos "+(item.key==="keyboard" ? "teclados" : "mouse ratón") : "", item.description, ...item.specs.flat()].join(" "))
 }));
 const query = byId("query");
 let groupFilter;
 function findMatches(value, group = null) {
-  const words = value.trim().split(/\s+/).map(fold).filter(Boolean);
+  const words = value.trim().split(/\s+/).map(w=>fold(w).replace(/^atack/,"attack")).filter(Boolean);
+  const keyboard = words.some(w=>/^teclados?$/.test(w));
+  const mouse = words.some(w=>/^(?:mouse|raton)$/.test(w));
+  const gearKey = keyboard===mouse ? null : keyboard ? "keyboard" : "mouse";
   const monitorsOnly = words.some(word => ["monitor","monitores","pantalla","pantallas"].includes(word));
   if (monitorsOnly && group && group.key !== "monitor") return [];
   if (monitorsOnly) group = groups.monitores;
   if (value.trim() && !words.length) return [];
   return searchIndex.filter(({item, text}) =>
-    (!group || item.key === group.key) && words.every(word => text.includes(word)));
+    (!group || (group.key==="perifericos" ? isGear(item.key) : item.key === group.key)) &&
+    (!gearKey || item.key===gearKey) && words.every(word => text.includes(word)));
 }
 function renderResults() {
   const matches = findMatches(query.value, groupFilter);
@@ -966,14 +1026,14 @@ function fillDetail(item) {
   byId("included").hidden = canQuote;
   if (canQuote) {
     const message = isPC ? compose(item) : "Hola NOEXBY, quiero cotizar la tarjeta gráfica " + item.name +
-      " por separado. ¿Me confirman el precio en soles, su estado y la disponibilidad?";
+      " por separado. ¿Me confirman el precio en soles y la disponibilidad?";
     direct.href = inquire.href = whatsapp + "?text=" + encodeURIComponent(message);
   } else {
     inquire.removeAttribute("href");
     direct.removeAttribute("href");
   }
   tailor.href = isPC ? "#contacto/" + item.id : "#contacto/custom";
-  tailor.textContent = isPC ? "Personalizar PC" : "Usar en mi PC";
+  tailor.textContent = isPC ? "Personalizar PC" : isExtra(item.key) ? "Añadir a mi cotización" : "Usar en mi PC";
   tailor.className = "button " + (canQuote ? "secondary" : "primary");
   tailor.onclick = isPC ? null : event => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
@@ -1242,41 +1302,41 @@ function setCarousel(home) {
     updateRail();
   }
   refreshGPUs();
+  refreshMonitors();
   schedule();
 }
 
-// Las gráficas avanzan por parejas, incluso cuando se ven cuatro a la vez.
-// Su pausa es independiente de la portada y del carrusel de PCs.
-function setupGPUCarousel(track) {
-  const controls = byId("gpu-controls");
-  const toggle = byId("play-gpu");
+// Cada vitrina tiene pausa independiente. Las gráficas avanzan en parejas.
+function setupProductCarousel(track,id,label,stride) {
+  const controls = byId(id+"-controls");
+  const toggle = byId("play-"+id);
   let auto = !reduced.matches, visible = !("IntersectionObserver" in window);
   let timeout;
-  function scheduleGPU() {
+  function scheduleNext() {
     clearTimeout(timeout);
     if (!visible || !auto || document.hidden || dialog.open || controls.hidden) return;
     timeout = setTimeout(() => {
       if (dialog.open || !track.clientWidth) return;
-      advance(1,track,2);
-      scheduleGPU();
+      advance(1,track,stride);
+      scheduleNext();
     },4200);
   }
   function setAuto(on) {
     auto = on;
-    playbackLabel(toggle,"gráficas",on);
-    scheduleGPU();
+    playbackLabel(toggle,label,on);
+    scheduleNext();
   }
   function refresh() {
     controls.hidden = track.scrollWidth <= track.clientWidth + 1;
-    scheduleGPU();
+    scheduleNext();
   }
   function browse(direction) {
     setAuto(false);
-    advance(direction,track,2);
+    advance(direction,track,stride);
   }
   toggle.onclick = () => setAuto(!auto);
-  byId("previous-gpu").onclick = () => browse(-1);
-  byId("next-gpu").onclick = () => browse(1);
+  byId("previous-"+id).onclick = () => browse(-1);
+  byId("next-"+id).onclick = () => browse(1);
   track.addEventListener("focusin", event => {
     if (event.target.matches(":focus-visible")) setAuto(false);
   });
@@ -1290,7 +1350,7 @@ function setupGPUCarousel(track) {
     cards[(current+dir+cards.length)%cards.length].focus();
   });
   track.addEventListener("touchstart", () => clearTimeout(timeout), {passive:true});
-  for (const event of ["touchend","touchcancel"]) track.addEventListener(event,scheduleGPU,{passive:true});
+  for (const event of ["touchend","touchcancel"]) track.addEventListener(event,scheduleNext,{passive:true});
   track.addEventListener("wheel", event => {
     if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) setAuto(false);
   },{passive:true});
@@ -1302,8 +1362,8 @@ function setupGPUCarousel(track) {
     observer.observe(track);
   }
   reduced.addEventListener?.("change", () => setAuto(!reduced.matches));
-  dialog.addEventListener("close",scheduleGPU);
-  document.addEventListener("visibilitychange",scheduleGPU);
+  dialog.addEventListener("close",scheduleNext);
+  document.addEventListener("visibilitychange",scheduleNext);
   window.addEventListener("resize",refresh);
   setAuto(auto);
   return refresh;
@@ -1346,8 +1406,9 @@ function route() {
   byId("foot-chat").hidden = direct.hidden;
   setCarousel(home);
   const showMonitors = groupFilter?.key === "monitor" || item?.key === "monitor";
+  const showGear = groupFilter?.key === "perifericos" || isGear(item?.key);
   for (const a of links) {
-    if (a.hash === (showMonitors ? "#componentes/monitores" : "#" + page)) a.setAttribute("aria-current", "page");
+    if (a.hash === (showMonitors ? "#componentes/monitores" : showGear ? "#componentes/perifericos" : "#" + page)) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   const back = section.querySelector(".return-link");

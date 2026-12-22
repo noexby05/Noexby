@@ -53,7 +53,11 @@ function detailPurchase(item, canQuote) {
   const area = byId("item-cost");
   area.replaceChildren();
   byId("item-add").hidden = !canQuote;
-  if (!canQuote) return;
+  if (!canQuote) {
+    if (isExtra(item.key)) area.append(element("strong",money(priceOf(item)),"cash"),
+      element("small","Adicional al precio de la PC · Sujeto a disponibilidad"));
+    return;
+  }
   area.append(element("strong",availability(item),"cash"),element("small","Referencial · envío por confirmar"));
   const test = shop.pruebas[item.id];
   if (test) area.append(element("p","Prueba del equipo: " + test));
@@ -100,7 +104,34 @@ function gpuCard(item,index) {
 const gpuList = byId("gpu-list");
 gpuList.append(...recommendedGPUs().map(gpuCard));
 gpuList.closest(".gpu-picks").hidden = !gpuList.childElementCount;
-const refreshGPUs = setupGPUCarousel(gpuList);
+const refreshGPUs = setupProductCarousel(gpuList,"gpu","gráficas",2);
+
+// La vitrina y el cotizador usan las mismas opciones y precios.
+const monitors = [...pieces.values()].filter(item=>item.key==="monitor")
+  .sort((a,b)=>(priceOf(a) ?? Infinity)-(priceOf(b) ?? Infinity));
+const monitorList=byId("monitor-list");
+function extraCard(item) {
+  const card=anchor(item.url,"","extra-card");
+  const image=reference(item.image,true);
+  const copy=element("div");
+  const monitor=item.key==="monitor";
+  const [size,rate]=item.name.split(" · ");
+  copy.append(element("span",monitor ? rate : item.kind),
+    element("h3",monitor ? size : item.name),
+    element("b",money(priceOf(item)),"tile-price"));
+  card.append(image,copy,icon("out"));
+  return card;
+}
+monitorList.append(...monitors.map(extraCard));
+byId("gear-list").append(...gearModels.map(m=>extraCard(pieces.get(slug(m.value)))));
+for (const button of byId("gpu-controls").children) {
+  const copy=button.cloneNode(true);
+  copy.id=button.id.replace("gpu","monitor");
+  copy.setAttribute("aria-controls","monitor-list");
+  copy.setAttribute("aria-label",copy.id==="previous-monitor" ? "Monitor anterior" : "Monitor siguiente");
+  byId("monitor-controls").append(copy);
+}
+const refreshMonitors=setupProductCarousel(monitorList,"monitor","monitores",1);
 for (const id of ["min-price","max-price","price-sort"]) byId(id).oninput = filterCatalog;
 byId("clear-prices").onclick = () => {
   for (const id of ["min-price","max-price","price-sort"]) byId(id).value = "";
@@ -129,7 +160,7 @@ try {
   for (const entry of JSON.parse(savedValue(cartKey) || "[]")) {
     const item = entry.parts && typeof entry.parts === "object" && orderedParts.every(k =>
       entry.parts[k] == null || typeof entry.parts[k] === "string" && entry.parts[k].length < 130)
-      ? {name:"PC a medida",custom:true,parts:entry.parts,use:String(entry.use || "")}
+      ? {name:"PC a medida",custom:true,parts:Object.fromEntries(orderedParts.filter(k=>entry.parts[k]!=null).map(k=>[k,entry.parts[k]])),use:String(entry.use || "")}
       : searchIndex.find(row => row.item.url === entry.url)?.item;
     if (item && (item.parts || item.key === "gpu") && Number.isInteger(entry.qty) && entry.qty > 0) {
       cart.push({item,qty:Math.min(99,entry.qty)});
@@ -144,9 +175,9 @@ function addItem(item) {
   openCart();
 }
 function summaryOf(lines) {
-  const complete = lines.every(line => priceOf(line.item) != null);
-  const sum = lines.reduce((n,line) => n + line.qty * (priceOf(line.item) || 0),0);
-  return complete ? "Total referencial: " + money(sum) : "Total pendiente de cotización";
+  const {total,subtotal}=quoteAmounts(lines);
+  return total!=null ? "Total referencial: " + money(total) : subtotal!=null ?
+    "Subtotal: "+money(subtotal)+" · Periféricos por cotizar" : "Total pendiente de cotización";
 }
 function detailLines(item) {
   return item.parts ? [
