@@ -20,9 +20,9 @@ const advisorSamples = {
     "streaming transmitir stream obs directo multitarea alto rendimiento renderizado"
   ],
   grafica: [
-    "comprar tarjeta gráfica suelta dedicada separado gpu video placa de video",
-    "gráficas tarjetas gpus actualizar gráfica tarjeta reemplazar gráfica",
-    "gráfica mejorar tarjeta gpu sola"
+    "tarjeta gráfica suelta dedicada separado gpu video placa de video",
+    "gráficas tarjetas gpus gráfica tarjeta gráfica",
+    "gráfica tarjeta gpu sola"
   ]
 };
 const tokens = text => slug(text).split("-").filter(w =>
@@ -44,32 +44,36 @@ function classify(text) {
 }
 function readLimit(text) {
   const clean = text.toLowerCase()
-    .replace(/\b(?:rtx|gtx|rx|ryzen\s*\d|i[3579])[\s-]*\d{3,5}\w*/g,"")
+    .replace(/\b(?:rtx|gtx|rx|ryzen(?:\s*[3579]\b)?(?:\s+pro)?|i[3579])[\s-]*\d{3,5}\w*/g,"")
     .replace(/\b\d{3,4}\s*(?:w|watts|mhz|mt\/s)\b/g,"")
     .replace(/\b(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s+mil\b/g,m=>
       ["dos","tres","cuatro","cinco","seis","siete","ocho","nueve","diez"].indexOf(m.split(" ")[0])+2+"mil")
     .replace(/\b(?:1080|1440|2160)p\b/g,"")
-    .replace(/\b(?:[1-9]\d{1,2})\s*(?:gb|hz|fps)\b/g,"");
+    .replace(/\b(?:[1-9]\d{1,3})\s*(?:gb|hz|fps)\b/g,"");
   const match = clean.match(/\b(\d{1,2}(?:[.,]\d+)?\s*(?:mil|k)|\d{1,2}[., ]\d{3}|\d{3,5})\b/);
   if (!match) return null;
   if (/mil|k/.test(match[1])) return Math.round(parseFloat(match[1].replace(",","."))*1000);
   return Number(match[1].replace(/\D/g,""));
 }
-function recommend(text, state) {
+function requestType(text) {
   const normalized = slug(text);
   const gpu = normalized.match(/(?:rtx|gtx|rx)-?\d{3,4}(?:-?(?:ti|xt|super))?/)?.[0];
   let family = classify(text);
   const wantsPC = /(?:^|-)(?:pc|computadora|equipo|torre|compu)(?:-|$)/.test(normalized) && !/mi-pc|mi-computadora|solo-la|suelta/.test(normalized);
   if (wantsPC && (family === "grafica" || gpu && !family)) family = "gaming";
-  if (!wantsPC && /(?:^|-)(?:gpu|grafica|tarjeta-de-video)(?:-|$)/.test(normalized)) family="grafica";
+  if (!wantsPC && (gpu || /(?:^|-)(?:gpu|grafica|tarjeta-de-video)(?:-|$)/.test(normalized))) family="grafica";
+  return {family,gpu,wantsPC};
+}
+function recommend(text, state) {
+  const normalized = slug(text);
+  const {family,gpu} = requestType(text);
   const cheaper=/barat|economic|menor|ahorr|menos-plata|mas-comod/.test(normalized);
-  const previous=state.last?.[0];
+  const previous=state.subject || state.last?.[0];
   if (family && state.intent!==family) {
     state.gpu=null;
     state.last=null;
   }
   if (family) state.intent = family;
-  if (gpu && !family && !state.intent) state.intent = normalized.includes("pc") ? "gaming" : "grafica";
   if (/sin-limite|sin-presupuesto/.test(normalized)) state.limit = null;
   else state.limit = readLimit(text) ?? state.limit;
   if (gpu || cheaper || /cualquier|otra-grafica/.test(normalized)) state.gpu = gpu;
@@ -88,31 +92,32 @@ function recommend(text, state) {
   const kind = {estudio:"Estudio",gaming:"Gaming",rendimiento:"Alto rendimiento"}[state.intent];
   const suitable = available.filter(it => !kind || it.use === kind ||
     (kind === "Estudio" && it.use === "Trabajo de oficina"));
+  const downgrade=cheaper && suitable.includes(previous);
   const options = suitable.filter(it => (!state.limit || priceOf(it)+extra <= state.limit) &&
-    !(cheaper && previous && state.last && priceOf(it)>=priceOf(previous)));
+    (!downgrade || priceOf(it)<priceOf(previous)));
   if (!options.length) {
     const min = suitable.sort((a,b) => priceOf(a)-priceOf(b))[0];
     if (min && cheaper && min===previous) return {message:`${min.name} ya es la opción más económica de esa categoría. ¿Quieres que veamos un armado a medida?`,link:["#contacto/custom","Armar mi PC"]};
     return {message: min ? `No tengo una opción${budgetText} para ese uso. La más económica sale en ${money(priceOf(min)+extra)}${monitor ? " con monitor" : ""}. ¿Ajustamos el presupuesto?`
       : "No veo esa combinación en el catálogo. ¿Te muestro otras opciones o prefieres armarla pieza por pieza?",link:["#contacto/custom","Armar mi PC"]};
   }
-  const affordable = cheaper || state.intent === "estudio" || !state.limit;
+  const affordable = downgrade ? /(?:lo|la|el)-mas-(?:barat|economic)/.test(normalized)
+    : cheaper || state.intent === "estudio" || !state.limit;
   const sorted = options.sort((a,b) => (affordable ? 1 : -1)*(priceOf(a)-priceOf(b)));
   const best = sorted[0];
-  const intro = cheaper && previous && priceOf(previous)>priceOf(best)
+  const intro = downgrade
     ? `Con ${best.name} te ahorras ${money(priceOf(previous)-priceOf(best))} frente a ${previous.name}.`
     : `Yo elegiría ${best.name} por ${money(priceOf(best))}.`;
-  const purpose = state.intent==="estudio" ? "Con los gráficos integrados puedes ahorrar en la tarjeta y dedicar más al resto del equipo." :
+  const purpose = graphicsOnly ? `Tiene ${best.specs[1][1]} de memoria de video. Antes de elegir, revisemos tu fuente y el espacio del case.` :
+    state.intent==="estudio" ? "Con los gráficos integrados puedes ahorrar en la tarjeta y dedicar más al resto del equipo." :
     state.intent==="rendimiento" ? `Sus ${best.parts.ram} te dan margen para editar y trabajar con varios programas.` :
     `Para jugar, priorizaría la ${best.parts.gpu} de este armado.`;
-  const reason = graphicsOnly ? `${intro} Tiene ${best.specs[1][1]} de memoria de video. Antes de elegir, revisemos tu fuente y el espacio del case.`
-    : `${intro} ${purpose}`;
   const rest = state.limit-priceOf(best)-extra;
   const margin = state.limit && rest > 0 ? ` Te quedan ${money(rest)} antes del envío.` : "";
   const bundle = monitor ? ` Con ${monitor.name.toLowerCase()} por ${money(extra)}, el conjunto sale en ${money(priceOf(best)+extra)}. Las fichas muestran solo la torre.` : "";
   state.last=sorted.slice(0,2);
   const follow = !state.limit ? " ¿Cuál es tu presupuesto en soles?" : "";
-  return {message:reason+bundle+margin+follow, items:state.last,monitor,build:!graphicsOnly,choices:[
+  return {message:`${intro} ${purpose}`+bundle+margin+follow, items:state.last,monitor,build:!graphicsOnly,choices:[
     ...(state.last.length>1 ? ["Compara las dos"] : []),"Algo más barato", graphicsOnly ? "¿Es compatible?" : monitor ? "Sin monitor" : "¿Y con monitor?"
   ]};
 }

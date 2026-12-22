@@ -1,7 +1,7 @@
 // Nexo consulta las mismas fichas, precios y reglas que usa el cotizador.
 const advisorParts = [...pieces.values()].filter(item => ["cpu","board","gpu"].includes(item.key));
 function mentionedProducts(query) {
-  const words = `-${query.replace(/(rtx|gtx|rx)-?(\d{3,4})(ti|xt|super)?/g,(_,series,n,suffix)=>
+  const words = `-${query.replace(/\b(\d+)-mil\b/g,"$1mil").replace(/(rtx|gtx|rx)-?(\d{3,4})(ti|xt|super)?/g,(_,series,n,suffix)=>
     `${series}-${n}${suffix ? "-"+suffix : ""}`)}-`;
   const matches = [];
   for (const item of [...computers,...advisorParts]) {
@@ -10,6 +10,11 @@ function mentionedProducts(query) {
     if (item.key==="cpu") name=name.replace(/^(core-|ryzen-\d-(pro-)?)/,"");
     const start = words.indexOf("-"+name+"-");
     if (start<0) continue;
+    // Un monto como «tengo 4500» no identifica por sí solo un Ryzen 5 4500.
+    if (item.key==="cpu" && /^\d+$/.test(name) &&
+        !/(?:ryzen(?:-[3579])?|procesador|cpu)$/.test(words.slice(0,start)) &&
+        (!/compatib|placa|b[456]50m|b450m|precio|cuanto-cuesta/.test(query) ||
+          /(?:rtx|gtx|rx|s)$/.test(words.slice(0,start)))) continue;
     if (item.key==="gpu" && /-(?:ti|xt|super)-/.test(words.slice(start+name.length+1,start+name.length+9))) continue;
     matches.push({item,name,start});
   }
@@ -58,7 +63,7 @@ function compareAdvice(items) {
     if (diffs.length) answer+=` La diferencia está en ${diffs.slice(0,2).map(k=>`${a.parts[k]} frente a ${b.parts[k]}`).join(" y ")}.`;
   }
   const values=items.slice(0,2).map(item=>gpuScores[item.parts?.gpu || item.name]);
-  if (values.every(Boolean)) answer+=` En las pruebas de referencia a 1080p en ultra, sus gráficas promediaron ${values[0][1]} y ${values[1][1]} FPS respectivamente. El resultado depende del juego y de tu equipo.`;
+  if (values.every(Boolean)) answer+=` En las pruebas de referencia a 1080p en ultra, ${a.name} registra ${values[0][1]} FPS y ${b.name}, ${values[1][1]} FPS. El resultado depende del juego y de tu equipo.`;
   else if (a.specs[0] && b.specs[0] && !a.parts && !b.parts) answer+=` ${a.name}: ${a.specs[0][1]}. ${b.name}: ${b.specs[0][1]}.`;
   return {message:answer,items:[a,b],choices:["La primera","La segunda","Otra consulta"]};
 }
@@ -83,7 +88,9 @@ function productAdvice(item,query) {
   };
 }
 function advisorAnswer(text,state) {
-  const q=slug(text);
+  let q=slug(text);
+  if (state.offerMonitor && /^(si|claro|dale|por-favor|ok)(-por-favor|-gracias)?$/.test(q)) q="con-monitor";
+  state.offerMonitor=false;
   const says = (message,choices,link) => ({message,choices,link});
   const matches=mentionedProducts(q);
   const selection=/^(?:la-|el-)?(?:segund[oa]|opcion-2)$/.test(q) ? 1 :
@@ -94,7 +101,7 @@ function advisorAnswer(text,state) {
   if (matches.length) state.context=related.slice(0,3);
   if (matches.length || selection>=0) state.subject=chosen;
   const firstName=text.trim().match(/^(?:hola[,! ]+)?(?:me llamo|mi nombre es|soy)\s+([a-záéíóúñ]{2,20})[.! ]*$/i)?.[1];
-  if (firstName) {
+  if (firstName && !/^(?:soy-)?(?:nuevo|nueva|gamer|estudiante|principiante|diseñador|programador|de)-?$/.test(q)) {
     state.name=firstName[0].toUpperCase()+firstName.slice(1);
     return says(`¡Mucho gusto, ${state.name}! ¿En qué te puedo ayudar hoy?`);
   }
@@ -105,6 +112,8 @@ function advisorAnswer(text,state) {
     return says("¡Claro! Cuéntame qué necesitas. Si es tu primera PC, basta con decirme para qué la vas a usar.");
   if (/mi-primera-pc|no-se-por-donde|no-se-de-(?:pc|computadoras)|soy-nuevo/.test(q) && !limit)
     return says("Vamos paso a paso. Primero dime qué quieres hacer con la PC y después vemos cuánto gastar. ¿Qué vas a usar más?",["Clases y oficina","Juegos","Edición de video"]);
+  if (/^(?:quiero-|puedo-|como-)?(?:mejorar|actualizar|potenciar)-(?:mi-|la-)?(?:pc|equipo|computadora|compu)$/.test(q))
+    return says("¡Claro! ¿Qué te gustaría mejorar? Si me dices qué procesador, gráfica y memoria tienes, podemos ver por dónde empezar.",["Jugar con más FPS","¿Qué es la RAM?","¿Para qué sirve un SSD?"]);
   if (/^(?:muchas-)?(?:gracias|gracia|genial|bacan|chevere|perfecto|listo|ok|dale|chao|adios)(?:-.*)?$/.test(q) && q.split("-").length<4)
     return says("¡De nada! Si te quedó alguna duda, aquí estoy. También puedo ayudarte a comparar dos modelos.");
   if (/quien-eres|eres-(?:un-)?(?:bot|humano|ia)|como-te-llamas|que-puedes-hacer/.test(q))
@@ -129,6 +138,8 @@ function advisorAnswer(text,state) {
     return says(compatibility(related,q),["Armar una PC","Hablar con un asesor real"],["#contacto/custom","Revisar en el cotizador"]);
   }
   state.waitingForParts=false;
+  if (/ddr-?4/.test(q) && /ddr-?5/.test(q))
+    return says("DDR5 ofrece más ancho de banda, pero no entra en una ranura DDR4. Si ya tienes placa, dime el modelo y revisamos qué tipo de RAM admite. Para una PC nueva, vale la pena comparar el costo del conjunto.");
   if (matches.length>1 && matches[0].key===matches[1].key || /compar|diferencia|cual-(?:de-las-dos-)?(?:es-mejor|conviene)|-vs-/.test(q)) {
     const pair=matches.length>1 ? matches : matches.length && related.length>1 ? related : state.last || [];
     if (pair.length>1) state.last=pair.slice(0,2);
@@ -141,8 +152,10 @@ function advisorAnswer(text,state) {
       `No tengo una prueba verificada para ${gpu}. Cuéntanos qué juego, resolución y calidad quieres para revisar el caso con la tienda.`,
       ["¿Cuánto cuesta?","¿Hay stock?"],scores ? [chosen.url,"Ver la prueba y su fuente"] : null);
   }
-  if (chosen?.parts && /(?:incluye|viene-con|trae|tiene)-.*monitor/.test(q))
-    return says(chosen.parts.monitor ? `Sí, incluye ${chosen.parts.monitor}.` : "La torre viene sin monitor. Si quieres, puedo sumarlo al presupuesto.",["Con monitor","Sin monitor"]);
+  if (chosen?.parts && /(?:incluye|viene-con|trae|tiene)-.*monitor/.test(q)) {
+    state.offerMonitor=!chosen.parts.monitor;
+    return says(chosen.parts.monitor ? `Sí, incluye ${chosen.parts.monitor}.` : "La torre viene sin monitor. ¿Quieres que sume uno al presupuesto?",["Con monitor","Sin monitor"]);
+  }
   if (chosen?.parts && !limit && /(?:con|sin)-monitor/.test(q) && !classify(text)) {
     const wantsMonitor=q.includes("con-monitor");
     const monitor=wantsMonitor ? [...pieces.values()].find(p=>p.key==="monitor" && tariffs.unit(p.name)) : null;
@@ -152,7 +165,7 @@ function advisorAnswer(text,state) {
       return says("Tendría que confirmar el precio del conjunto con la tienda. Puedes elegir la pantalla desde el cotizador.",null,["#contacto/"+chosen.id,"Elegir monitor"]);
     const sum=price+(monitor ? tariffs.unit(monitor.name) : 0);
     const margin=state.limit && sum>state.limit ? ` Te pasas por ${money(sum-state.limit)}. ¿Miramos una torre más económica?` : "";
-    return {message:monitor ? `Con ${monitor.name} por ${money(tariffs.unit(monitor.name))}, ${chosen.name} queda en ${money(sum)} antes del envío.${margin}` : `Sin monitor, ${chosen.name} sale en ${money(sum)} antes del envío.`,
+    return {message:monitor ? `Con un ${monitor.name.toLowerCase()} por ${money(tariffs.unit(monitor.name))}, ${chosen.name} queda en ${money(sum)} antes del envío.${margin}` : `Sin monitor, ${chosen.name} sale en ${money(sum)} antes del envío.`,
       items:[chosen],monitor,build:true,choices:["Algo más barato",monitor ? "Sin monitor" : "Con monitor","¿Cómo la compro?"]};
   }
   if (/que-es|para-que-sirve|que-significa/.test(q)) {
@@ -166,17 +179,24 @@ function advisorAnswer(text,state) {
     const found=explanations.find(([pattern])=>pattern.test(q));
     if (found) return says(found[1]);
   }
-  const asksBuild=/(?:^|-)(pc|computadora|torre|compu)-(?:gamer-|gaming-)?(?:con|que-|para)/.test(q);
+  const {family,gpu,wantsPC}=requestType(text);
+  const asksBuild=wantsPC && !chosen?.parts && gpu;
   if (chosen && !asksBuild && (matches.length || selection>=0 || !limit && /precio|cuanto-(?:cuesta|vale|sale|esta)|stock|disponib|detalles|especificaciones|que-trae|que-tiene|cuentame-mas/.test(q))) {
     if (matches.length) state.last=[chosen];
+    if (matches.length || selection>=0) {
+      state.intent=chosen.parts ? chosen.card?.dataset.family || (chosen.use==="Gaming" ? "gaming" : "estudio") :
+        chosen.key==="gpu" ? "grafica" : null;
+      state.gpu=null;
+    }
     return productAdvice(chosen,q);
   }
   if (!chosen && !matches.length && !limit && /precio|stock|disponib|cuanto-cuesta/.test(q))
     return says("¿De qué equipo o tarjeta quieres saber el precio? Dime el modelo, por ejemplo RX 6600 o Gaming 3.");
-  if (/armar-una-pc|personalizar|a-medida|(?:busco|necesito|quiero|comprar)-(?:una-)?(?:computadora|pc|compu|torre)/.test(q) && !limit && !classify(text))
-    return says("Podemos partir de una PC del catálogo o elegir las piezas desde cero. ¿Qué programas o juegos usas y cuánto piensas gastar?",null,["#contacto/custom","Abrir el cotizador"]);
-  if (classify(text) && !limit && !state.limit && !/barat|economic|monitor/.test(q)) {
-    state.intent=classify(text);
+  if ((wantsPC || /personalizar|a-medida/.test(q)) && !limit && !family && !/barat|economic|monitor/.test(q))
+    return says("Podemos partir de una PC del catálogo o elegir las piezas desde cero. ¿Qué programas o juegos usas y cuánto piensas gastar?",["Jugar","Estudiar","Editar videos"],["#contacto/custom","Abrir el cotizador"]);
+  if (family && !limit && !state.limit && !/barat|economic|monitor/.test(q)) {
+    state.intent=family;
+    state.gpu=gpu;
     const purpose={estudio:"una PC para estudiar o trabajar",gaming:"una PC para jugar",rendimiento:"un equipo para edición y diseño",grafica:"la gráfica"}[state.intent];
     return says(`Perfecto${state.name ? ", "+state.name : ""}. ¿Cuánto te gustaría gastar en ${purpose}?`,["S/ 1500","S/ 2500","S/ 3500","S/ 5000"]);
   }
@@ -185,7 +205,7 @@ function advisorAnswer(text,state) {
     state.limit=priceOf(chosen);
     state.last=[chosen];
   }
-  if (limit || classify(text) || /presupuesto|monitor|mas-barat|sin-limite|barat|economica|recomiend|mas-potente/.test(q)) {
+  if (limit || family || /presupuesto|monitor|mas-barat|sin-limite|barat|economica|recomiend|mas-potente/.test(q)) {
     const result=recommend(text,state);
     if (result.items?.length) {
       state.subject=result.items[0];
