@@ -16,7 +16,7 @@ function image(path) {
   if (!copies.has(path)) {
     const [size, quality] = path.startsWith("assets/piezas/") ? [128, 69] : {
       "assets/pc-noexby.webp": [1120, 76],
-      "assets/noexby.png": [100, 84],
+      "assets/noexby.png": [192, 95],
       "assets/graficas.webp": [400, 77],
       "assets/fuente.webp": [400, 77]
     }[path] || [448, 76];
@@ -70,7 +70,7 @@ function buildCard({id, family, name, description, photo, alt, parts}) {
 const config = JSON.stringify({ventas,...commerce}).replaceAll("<","\\u003c");
 const js = [read("_src/tarifas.cjs"), `const shop = ${config};`, read("tienda.js")
   .replace("/* FOTOS_PIEZAS */ {}", () => JSON.stringify(thumbnails))
-  .replace("/* COMPRAS */", () => read("compras.js") + "\n" + read("asesor.js"))].join("\n");
+  .replace("/* COMPRAS */", () => ["compras.js","asesor.js","cotizacion.js"].map(read).join("\n"))].join("\n");
 const output = read("_src/index.html")
   .replace("<!-- EQUIPOS -->", () => pcs.map(buildCard).join("\n          "))
   .replace("<!doctype html>", "<!doctype html>\n<!-- Generado con node _src/build.mjs. Editar _src/index.html, tienda.css y tienda.js. -->")

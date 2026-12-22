@@ -1007,17 +1007,32 @@ const snow = element("div", "", "snow");
 const today = new Date();
 if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6)) {
   snow.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < 36; i++) {
-    const flake = element("span", i % 3 === 1 ? "•" : "❄");
-    const duration = 12 + i % 11;
+  for (let i = 0; i < 54; i++) {
+    const flake = element("span", i % 3 === 1 ? "•" : "❄︎");
+    const duration = 13 + i % 12;
     Object.assign(flake.style, {
-      left: `${(i * 37) % 100}%`, fontSize: `${14 + i % 13}px`,
-      opacity: .4 + (i % 5) / 10, animationDuration: `${duration}s`,
+      left: `${(i * 37) % 100}%`, fontSize: `${12 + i % 13}px`,
+      opacity: .25 + (i % 5) / 10, animationDuration: `${duration}s`,
       animationDelay: `${-duration * ((i * 61) % 100) / 100}s`
     });
     snow.append(flake);
   }
-  document.querySelector(".hero").prepend(snow);
+  const toggle = element("button","❄︎","snow-toggle");
+  toggle.type = "button";
+  toggle.setAttribute("aria-label","Nieve navideña");
+  function setSnow(on) {
+    snow.hidden = !on;
+    toggle.setAttribute("aria-pressed",String(on));
+    toggle.title = on ? "Desactivar nieve" : "Activar nieve";
+  }
+  toggle.onclick = () => {
+    setSnow(snow.hidden);
+    saveValue("noexby.nieve",snow.hidden ? "no" : "si");
+  };
+  const updateSnow = () => setSnow(!reduced.matches && savedValue("noexby.nieve") !== "no");
+  reduced.addEventListener?.("change",updateSnow);
+  document.body.append(snow,toggle);
+  updateSnow();
 }
 const slides = [...products].sort((a,b) =>
   a.dataset.model.split("-").pop() - b.dataset.model.split("-").pop());
@@ -1144,7 +1159,6 @@ function schedule() {
 }
 function setPlaying(on) {
   playing = on;
-  snow.classList.toggle("paused", !on);
   for (const [button, name] of [[play,"carrusel"],[coverPlay,"portada"]]) {
     button.classList.toggle("paused", !on);
     button.title = (on ? "Pausar " : "Reproducir ") + name;

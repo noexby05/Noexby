@@ -1320,22 +1320,30 @@ main:focus { outline: none; }
     radial-gradient(ellipse at 82% 47%,#10284c85,transparent 50%),#060914;
 }
 .snow {
-  position:absolute; inset:0; pointer-events:none; user-select:none;
-  mask-image:radial-gradient(ellipse at 28% 50%,transparent 10%,black 52%);
+  position:fixed; inset:0; z-index:40; pointer-events:none; user-select:none; overflow:hidden;
+  mask-image:linear-gradient(90deg,black,#0009 25% 75%,black);
 }
 .snow span {
-  position:absolute; color:#c5f6ff; line-height:1; text-shadow:0 0 9px #55caff;
+  position:absolute; top:0; color:#d8f8ff; line-height:1; text-shadow:0 0 7px #55caff;
   animation:snowfall linear infinite;
 }
-.snow.paused span { animation-play-state:paused; }
+.snow-toggle {
+  position:fixed; left:16px; bottom:max(16px,env(safe-area-inset-bottom)); z-index:12;
+  display:grid; place-items:center; width:42px; height:42px; color:#9cb3cd;
+  background:#081228ed; border:1px solid #48577b; border-radius:50%; font-size:22px;
+}
+.snow-toggle[aria-pressed="true"] { color:#b5f7ff; border-color:#54d8ff91; box-shadow:0 0 14px #42c5ff33; }
+.snow-toggle[aria-pressed="false"]::after { content:""; width:65%; height:2px; background:currentColor; position:absolute; transform:rotate(-45deg); }
 @keyframes snowfall {
-  from { top:-6%; transform:translateX(-12px) rotate(0); }
-  to { top:106%; transform:translateX(24px) rotate(150deg); }
+  from { transform:translate3d(-12px,-30px,0); }
+  to { transform:translate3d(24px,105vh,0) rotate(150deg); }
 }
 @media (max-width:760px) {
-  .snow { mask-image:linear-gradient(90deg,black, #0002 24% 76%,black); }
+  .snow { mask-image:linear-gradient(90deg,black,#0007 24% 76%,black); }
+  .snow-toggle { left:10px; bottom:10px; }
   .snow span:nth-child(even) { display:none; }
 }
+@media print { .snow, .snow-toggle, #ask-ai { display:none; } }
 .hero-layout {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
   align-items:center; gap:1%;

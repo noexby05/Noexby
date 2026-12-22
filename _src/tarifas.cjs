@@ -16,23 +16,33 @@ function crearTarifas(ventas) {
       .replace(/^(\d+) W .+$/, "$1W");
     return prices.get(key(id)) ?? null;
   }
-  function total(p) {
+  function breakdown(p) {
     const ram = p.ram?.match(/^(\d+) GB(?: \((\d+)×(\d+)\))? (DDR[45])$/);
     const drives = p.disk?.match(/^(2 )?SSD NVMe de (\d+) (GB|TB)$/);
-    if (!ram || !drives || p.ramModel || p.cooler || !p.speed) return null;
-    const size = ram[2] ? ram[2] + "X" + ram[3] : ram[1];
-    const capacity = drives[2] + (drives[3] === "TB" ? " TERA" : "GB");
-    const disk = unit(`SSD/NVME ${capacity} ${p.condition || "Nuevo"}`);
+    const size = ram?.[2] ? ram[2] + "X" + ram[3] : ram?.[1];
+    const memory = ram && !p.ramModel && p.speed ? unit(`${ram[4]} ${size}GB ${parseInt(p.speed)}MHZ`) : null;
+    const capacity = drives && drives[2] + (drives[3] === "TB" ? " TERA" : "GB");
+    const disk = drives ? unit(`SSD/NVME ${capacity} ${p.condition || "Nuevo"}`) : null;
     const bundled = p.case?.endsWith("con fuente");
-    const values = [
-      unit(p.cpu), unit(p.board), unit(`${ram[4]} ${size}GB ${parseInt(p.speed)}MHZ`),
-      disk, unit(boxes[p.case]), bundled ? 0 : unit(p.psu),
-      p.gpu === "Radeon integrados" ? 0 : unit(p.gpu), p.monitor ? unit(p.monitor) : 0
+    const rows = [
+      {key:"cpu",name:p.cpu,price:unit(p.cpu)},
+      {key:"board",name:p.board,price:unit(p.board)},
+      {key:"ram",name:p.ramModel || [p.ram,p.speed].filter(Boolean).join(" · "),price:memory},
+      {key:"disk",name:[drives?.[1] ? "SSD NVMe de 1 TB" : p.disk, p.condition || (drives ? "Nuevo" : "")].filter(Boolean).join(" · "),
+        price:disk,qty:drives?.[1] ? 2 : 1},
+      {key:"gpu",name:p.gpu,price:p.gpu === "Radeon integrados" ? 0 : unit(p.gpu)},
+      {key:"psu",name:bundled ? "Incluida en el case" : p.psu,price:bundled ? 0 : unit(p.psu)},
+      {key:"case",name:p.case,price:unit(boxes[p.case])}
     ];
-    if (drives[1]) values.push(disk);
-    if (!values.every(Number.isFinite)) return null;
-    return Math.round(values.reduce((sum,n) => sum+n, 0)*100)/100;
+    if (p.cooler) rows.push({key:"cooler",name:p.cooler,price:unit(p.cooler)});
+    if (p.monitor) rows.push({key:"monitor",name:p.monitor,price:unit(p.monitor)});
+    return rows;
   }
-  return {unit, total};
+  function total(p) {
+    const rows = breakdown(p);
+    if (rows.some(row => row.price == null)) return null;
+    return rows.reduce((sum,row) => sum + Math.round(row.price*100)*(row.qty || 1),0)/100;
+  }
+  return {unit, total, breakdown};
 }
 if (typeof module !== "undefined") module.exports = crearTarifas;

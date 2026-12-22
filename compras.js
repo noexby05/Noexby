@@ -81,9 +81,9 @@ byId("clear-prices").onclick = () => {
 const basket = byId("basket");
 const cartKey = "noexby.pedido.1";
 const cart = [];
-const savedValue = key => {
+function savedValue(key) {
   try { return localStorage.getItem(key); } catch { return null; }
-};
+}
 function saveValue(key,value) {
   try { localStorage.setItem(key,value); } catch { /* Navegación privada: solo en memoria. */ }
 }
@@ -184,7 +184,7 @@ function openCart() {
     if (over) panel.append(element("p","El stock cambió. Reduce las cantidades o quita los productos agotados."));
     else {
       const send = sendLink(orderText(),"Enviar pedido por WhatsApp ↗");
-      panel.append(send, action("Descargar cotización PDF",() => downloadPDF(cart),"button secondary"));
+      panel.append(send, action("Descargar cotización PDF",() => quoteCustomer(cart,true),"button secondary"));
     }
     panel.append(action("Seguir comprando",() => dialog.close(),"continue"),status);
   }
@@ -194,11 +194,11 @@ basket.onclick = openCart;
 basket.hidden = false;
 updateBasket();
 byId("draft-add").onclick = () => addItem(drafts.get(model.value));
-byId("draft-pdf").onclick = () => downloadPDF([{item:drafts.get(model.value),qty:1}]);
+byId("draft-pdf").onclick = () => quoteCustomer([{item:drafts.get(model.value),qty:1}]);
 
 // La biblioteca se carga localmente solo al generar un PDF.
 let pdfReady;
-async function downloadPDF(lines) {
+async function downloadPDF(lines, customer = {}) {
   const snapshot = lines.map(({item,qty}) => ({item,qty}));
   try {
     pdfReady ??= new Promise((resolve,reject) => {
@@ -209,53 +209,15 @@ async function downloadPDF(lines) {
       document.head.append(script);
     });
     await pdfReady;
-    const pdf = new window.jspdf.jsPDF({unit:"mm",format:"a4",compress:true});
-    pdf.setProperties({title:"Cotización NOEXBY",author:"NOEXBY PC"});
-    const mark = document.querySelector(".topbar .brand img");
-    const logo = document.createElement("canvas");
-    logo.width = 100;
-    logo.height = 84;
-    logo.getContext("2d").drawImage(mark,0,0,100,84);
-    const date = new Date().toLocaleDateString("es-PE",{timeZone:"America/Lima"});
-    let y;
-    function page() {
-      pdf.setFillColor(12,20,50).rect(0,0,210,33,"F");
-      pdf.addImage(logo.toDataURL(),"PNG",14,7,22,18);
-      pdf.setFont("helvetica","bold").setFontSize(19).setTextColor(97,240,227).text("NOEXBY",40,18);
-      pdf.setTextColor(255).setFontSize(10).text("PCs y componentes",40,24);
-      pdf.setFontSize(14).text("COTIZACIÓN",194,16,{align:"right"});
-      pdf.setFontSize(10).text(date,194,23,{align:"right"});
-      pdf.setTextColor(82,96,125).setFontSize(9).text("NOEXBY Perú    |    WhatsApp +51 939 006 588",16,288);
-      pdf.text("Pág. " + pdf.getNumberOfPages(),194,288,{align:"right"});
-      y=46;
-    }
-    function text(value, bold = false) {
-      const clean = value.replace(/″/g,'"').replace(/[^\x20-\xff\n]/g," ");
-      pdf.setFont("helvetica",bold ? "bold" : "normal").setFontSize(bold ? 12 : 10);
-      for (const line of pdf.splitTextToSize(clean,174)) {
-        if (y>272) { pdf.addPage(); page(); }
-        pdf.setFont("helvetica",bold ? "bold" : "normal").setFontSize(bold ? 12 : 10)
-          .setTextColor(...(bold ? [37,52,125] : [46,54,75])).text(line,17,y);
-        y+=bold ? 8 : 5.5;
-      }
-    }
-    page();
-    for (const {item,qty} of snapshot) {
-      if (y>247) { pdf.addPage(); page(); }
-      const unit = priceOf(item);
-      text(`${qty} x ${item.name}   |   ${money(unit)} c/u   |   ${money(unit == null ? null : unit*qty)}`,true);
-      for (const line of detailLines(item)) text(line);
-      if (item.parts) text("Promoción: teclado y mouse de regalo por cada PC.");
-      y+=6;
-    }
-    if (y>247) { pdf.addPage(); page(); }
-    text(summaryOf(snapshot),true);
-    text("Montos en soles, sin envío. Precios, compatibilidad, stock y garantía sujetos a confirmación. Este documento no reserva productos ni es un comprobante de pago.");
-    pdf.save("NOEXBY-cotizacion.pdf");
+    await document.querySelector(".topbar .brand img").decode();
+    const {pdf,number} = makeQuotePDF(snapshot,customer);
+    pdf.save(`NOEXBY-Cotizacion-${number}.pdf`);
+    return true;
   } catch (err) {
     pdfReady = null;
     console.error(err);
     window.alert("No se pudo generar el PDF. Vuelve a intentarlo o solicita la cotización por WhatsApp.");
+    return false;
   }
 }
 
