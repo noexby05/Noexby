@@ -70,7 +70,7 @@ function buildCard({id, family, name, description, photo, alt, parts}) {
 const config = JSON.stringify({ventas,...commerce}).replaceAll("<","\\u003c");
 const js = [read("_src/tarifas.cjs"), `const shop = ${config};`, read("tienda.js")
   .replace("/* FOTOS_PIEZAS */ {}", () => JSON.stringify(thumbnails))
-  .replace("/* COMPRAS */", () => ["compras.js","asesor.js","cotizacion.js"].map(read).join("\n"))].join("\n");
+  .replace("/* COMPRAS */", () => ["compras.js","consultas.js","asesor.js","cotizacion.js"].map(read).join("\n"))].join("\n");
 const output = read("_src/index.html")
   .replace("<!-- EQUIPOS -->", () => pcs.map(buildCard).join("\n          "))
   .replace("<!doctype html>", "<!doctype html>\n<!-- Generado con node _src/build.mjs. Editar _src/index.html, tienda.css y tienda.js. -->")

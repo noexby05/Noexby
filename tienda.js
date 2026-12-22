@@ -607,7 +607,7 @@ function reference(file, full = false) {
   image.className = "reference";
   image.decoding = "async";
   image.loading = full ? "eager" : "lazy";
-  const path = "assets/piezas/" + file + ".webp";
+  const path = "assets/piezas/" + file + ".webp?v=2";
   if (full && thumbnails[file]) image.addEventListener("error", () => { image.src = thumbnails[file]; }, {once:true});
   image.src = full ? path : thumbnails[file] || path;
   return image;
@@ -914,6 +914,23 @@ function addToBuild(item) {
   drafts.set("custom", {...base, parts});
 }
 
+function brandIcon() {
+  const mark = document.querySelector(".topbar .brand img").cloneNode();
+  mark.className = "nx-mark";
+  mark.alt = "";
+  return mark;
+}
+function productStage(container,item) {
+  const image = item.image ? reference(item.image,true) : item.photo.cloneNode();
+  image.loading = "eager";
+  image.alt = item.name;
+  container.classList.add("exhibit");
+  if (item.image) container.classList.add("burst");
+  const stamp = element("span","","nx-stamp");
+  stamp.setAttribute("aria-hidden","true");
+  stamp.append(brandIcon(),"NOEXBY");
+  container.append(image,stamp);
+}
 function fillDetail(item) {
   const isPC = Boolean(item.parts);
   const separate = item.key === "gpu";
@@ -963,16 +980,15 @@ function fillDetail(item) {
     addToBuild(item);
   };
   const visual = byId("visual");
-  const image = item.image ? reference(item.image, true) : item.photo.cloneNode();
-  image.loading = "eager";
   const zoom = element("button", "", "portrait");
   zoom.setAttribute("aria-label", "Ampliar imagen referencial de " + item.name);
-  zoom.append(image);
+  productStage(zoom,item);
   const note = element("p", item.key === "monitor" ? "Foto referencial de Samsung Odyssey. La marca y el diseño pueden variar." : item.image ? "Foto de referencia de la categoría. El modelo puede variar." : "Imagen referencial", "note");
   if (typeof dialog.showModal === "function") {
     zoom.append(icon("expand"));
     zoom.onclick = () => {
-      const photo = item.image ? reference(item.image, true) : image.cloneNode();
+      const photo = element("div");
+      productStage(photo,item);
       const content = [photo, note.cloneNode(true)];
       if (canQuote) {
         const contact = inquire.cloneNode(true);

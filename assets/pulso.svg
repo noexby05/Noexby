@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <defs>
+    <linearGradient id="spectrum" x2=".92" y2=".35">
+      <stop stop-color="#e955fe"/><stop offset=".25" stop-color="#9664ff"/>
+      <stop offset=".57" stop-color="#4286ff"/><stop offset=".81" stop-color="#25ddff"/><stop offset="1" stop-color="#63ffd4"/>
+    </linearGradient>
+    <radialGradient id="fade">
+      <stop stop-color="white"/><stop offset=".54" stop-color="white"/><stop offset="1"/>
+    </radialGradient>
+    <mask id="edge"><circle cx="300" cy="300" r="382" fill="url(#fade)"/></mask>
+    <pattern id="matrix" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1" fill="#8adfff" opacity=".32"/>
+    </pattern>
+    <g id="beam" fill="white">
+      <path d="M-4-150 0-370 3-160ZM9-131 26-284 14-133ZM-21-133l-22-166 14 78Z" opacity=".34"/>
+      <path d="M0-134 0-321 1-232 1-128ZM-14-132l-11-133 14 130ZM19-133l21-156-16 145Z"/>
+      <path d="M-48-121-103-308-64-192ZM38-156l34-159-28 161Z" opacity=".42"/>
+      <path d="M7-251l1-24 1 21ZM-42-269l-4-29 6 29ZM59-197l8-30-6 30Z"/>
+      <circle cx="19" cy="-224" r="2"/><circle cx="-32" cy="-324" r="2.2"/>
+      <circle cx="52" cy="-258" r="1.4"/><circle cx="-54" cy="-229" r="2.8"/>
+      <circle cx="11" cy="-306" r="1.4"/><circle cx="-38" cy="-236" r=".9"/>
+    </g>
+    <g id="rays" transform="translate(300 286)">
+      <use href="#beam" transform="rotate(-6) scale(.87)"/>
+      <use href="#beam" transform="rotate(26) scale(.95)"/>
+      <use href="#beam" transform="rotate(43) scale(1.12)"/>
+      <use href="#beam" transform="rotate(65) scale(.98)"/>
+      <use href="#beam" transform="rotate(89)"/>
+      <use href="#beam" transform="rotate(108) scale(1.17)"/>
+      <use href="#beam" transform="rotate(137) scale(.92)"/>
+      <use href="#beam" transform="rotate(158) scale(.73)"/>
+      <use href="#beam" transform="rotate(186) scale(.65)"/>
+      <use href="#beam" transform="rotate(216) scale(.82)"/>
+      <use href="#beam" transform="rotate(235) scale(1.12)"/>
+      <use href="#beam" transform="rotate(258) scale(.94)"/>
+      <use href="#beam" transform="rotate(280) scale(1.06)"/>
+      <use href="#beam" transform="rotate(303) scale(1.18)"/>
+      <use href="#beam" transform="rotate(317) scale(.92)"/>
+      <use href="#beam" transform="rotate(335) scale(.85)"/>
+    </g>
+    <filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+    <mask id="light"><use href="#rays"/><use href="#rays" filter="url(#soft)"/></mask>
+  </defs>
+  <path fill="url(#matrix)" d="M0 0h600v600H0z"/>
+  <g mask="url(#edge)">
+    <path fill="url(#spectrum)" mask="url(#light)" d="M0 0h600v600H0z"/>
+    <circle cx="300" cy="286" r="213" stroke="url(#spectrum)" stroke-dasharray="22 4 2 7 120 230" opacity=".5"/>
+    <circle cx="300" cy="286" r="220" stroke="url(#spectrum)" stroke-width="4" stroke-dasharray="2 10" opacity=".32"/>
+  </g>
+  <path d="M24 521v38l16 16h32m456 0h32l16-16v-38" stroke="url(#spectrum)" stroke-width="2" opacity=".7"/>
+</svg>

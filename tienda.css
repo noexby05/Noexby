@@ -11,7 +11,14 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: Oxanium;
+  src: url("assets/oxanium.woff") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
 :root {
+  --arcade: Oxanium, "DM Sans", sans-serif;
   color-scheme: dark;
   --bg: #060810;
   --panel: #101422;
@@ -153,6 +160,11 @@ nav a[aria-current]::after {
 }
 .divider { width: 4px; height: 4px; background: currentColor; border-radius: 50%; }
 h1, h2, h3 { font-weight: 700; text-wrap: balance; }
+.kicker, #item-title, #list-title, #parts-title, #pc-title, #gpu-title, #custom-title, .gpu-grid h3, .dialog-head h2 {
+  font-family: var(--arcade);
+}
+#item-title, #list-title, #parts-title, #pc-title, #gpu-title, #custom-title { letter-spacing:-.04em; }
+#item-title { text-shadow:0 2px 0 #2e3053,0 0 28px #6f91ff30; }
 h1 {
   font-size: clamp(54px, 5.55vw, 82px);
   line-height: 1.035;
@@ -537,8 +549,8 @@ dialog::backdrop { background: #01060dcf; backdrop-filter: blur(8px); }
 }
 .close:hover { background: #263549; }
 #detail-body { padding: 0 26px 26px; }
-dialog.photo { width: min(550px, 94%); }
-.photo img { width: 100%; object-fit: contain; height: min(50vh, 490px); height: min(50dvh, 490px); margin: 0 auto; }
+dialog.photo { width:min(780px,94%); }
+.photo .exhibit { height:min(62dvh,630px); margin-top:15px; }
 .photo .note { margin: 12px 0 16px; }
 table { width: 100%; text-align: left; border-collapse: collapse; table-layout: fixed; font-size: 15px; }
 th, td { padding: 13px 10px; vertical-align: top; overflow-wrap: anywhere; }
@@ -1052,8 +1064,7 @@ main:focus { outline: none; }
 #visual { min-width: 0; }
 .portrait, .chip-card { display: grid; position: relative; overflow: hidden; place-items: center; border-radius: 20px; border: 1px solid #2c3b52; width: 100%; aspect-ratio: 1; background: #050710; }
 .portrait { cursor: zoom-in; }
-.portrait img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.portrait .icon { position: absolute; right: 15px; top: 15px; }
+.portrait .icon { position:absolute; right:15px; top:15px; color:#b4faff; background:#080f22b3; border-radius:9px; width:33px; height:33px; padding:7px; border:1px solid #8adfff40; }
 #visual .note { margin-top: 8px; }
 .chip-card { align-content: center; gap: 16px; background: radial-gradient(ellipse at 45% 35%,#202950,transparent 70%),linear-gradient(130deg,#160c2b,#0a1c29); }
 .chip-card .icon { color: #75eeff; stroke-width: 1; width: 28%; height: auto; }
@@ -1117,13 +1128,55 @@ main:focus { outline: none; }
 .component-card small { display: block; color: var(--muted); margin-top: 5px; font-size: 14px; }
 .component-card .icon { color: var(--cyan); width: 17px; height: 17px; }
 .component-card:hover, .solo-gpu:hover { border-color: var(--cyan); }
-.reference { background: #fff; object-fit: contain; padding: 6%; }
+.reference {
+  background:radial-gradient(ellipse at 80% 20%,#114663,transparent 66%),
+    radial-gradient(ellipse at 25% 85%,#43267b,transparent 68%),#080e20;
+  object-fit:contain; padding:8%;
+}
 .component-card img { width: 100%; aspect-ratio: 1; border-radius: 10px; }
 .tile img { object-fit: contain; flex: none; }
-.tile img.reference { padding: 4px; }
-.portrait:has(.reference) { background: white; }
-.portrait:has(.reference) .icon { color: #202943; }
-.portrait img.reference { padding: 9%; }
+.tile img.reference { padding:6px; }
+.exhibit {
+  isolation:isolate; overflow:hidden; position:relative; display:grid; place-items:center; width:100%;
+  border-radius:20px; border:1px solid transparent;
+  background:linear-gradient(#080e1b,#070c18) padding-box,
+    linear-gradient(135deg,#907eff99,#2c3c6080 35%,#226a8e 70%,#59ffe391) border-box;
+  box-shadow:0 12px 45px #05071770;
+}
+.exhibit > img { position:absolute; width:100%; height:100%; inset:0; object-fit:contain; }
+.exhibit.burst {
+  background:
+    radial-gradient(ellipse at 25% 44%,#6331bcba,transparent 50%) padding-box,
+    radial-gradient(ellipse at 72% 48%,#127daaaf,transparent 50%) padding-box,
+    linear-gradient(150deg,#100d29,#060a1c 46%,#05101b) padding-box,
+    linear-gradient(141deg,#ae83ff,#3d3b71 40%,#386e97 65%,#58f8dd) border-box;
+}
+.burst::before {
+  content:""; position:absolute; inset:0; z-index:-2;
+  background:url(assets/pulso.svg) center / cover no-repeat;
+}
+.burst::after {
+  content:""; position:absolute; z-index:-1; bottom:10%; left:16%; width:68%; height:7%;
+  background:radial-gradient(ellipse,#526cff8a,#15134699 56%,transparent 70%);
+  border-radius:50%; border-bottom:1px solid #76edff88;
+  box-shadow:0 5px 14px #248fff42, inset 0 -3px 8px #1659e57a;
+}
+.exhibit > img.reference {
+  background:none; padding:0; width:82%; height:67%; left:9%; top:15%;
+  filter:drop-shadow(0 0 12px #82e4ff61) drop-shadow(0 16px 10px #000a);
+}
+.nx-stamp {
+  position:absolute; top:13px; left:15px; display:flex; gap:7px; align-items:center;
+  font:700 15px/1 var(--arcade); color:#edfaff; letter-spacing:.045em; text-shadow:0 1px 6px #040616;
+}
+.nx-mark { width:35px; height:auto; filter:drop-shadow(0 2px 6px #659cfe33); }
+@media (prefers-reduced-motion:no-preference) {
+  .burst::before { animation:nx-pulse .68s cubic-bezier(.2,.8,.2,1); }
+  .burst > img { animation:nx-lift .48s ease-out; transition:transform .35s ease; }
+  .portrait.burst:is(:hover,:focus-visible) > img { transform:scale(1.05) translateY(-2%); }
+  @keyframes nx-pulse { from { transform:scale(.62); opacity:0; } }
+  @keyframes nx-lift { from { transform:scale(.91) translateY(3%); } }
+}
 .included { border-left: 3px solid #b58bef; padding: 9px 14px; margin-bottom: 18px; color: #d8cbff; background: #231e37; font-size: 15px; }
 #list-access { margin-bottom: 16px; color: #c0bcfa; }
 .intro .button { margin-top: 25px; }
@@ -1140,7 +1193,10 @@ main:focus { outline: none; }
   .solo-gpu p { font-size: 14px; }
   .solo-gpu div { padding: 16px 19px 18px; }
   .go { margin-top: 10px; }
-  .portrait img.reference { padding: 4%; }
+  .nx-stamp { top:8px; left:10px; font-size:12px; gap:5px; }
+  .nx-stamp .nx-mark { width:26px; }
+  .portrait .icon { top:8px; right:9px; width:27px; height:27px; padding:5px; }
+  .photo .exhibit { height:min(52dvh,78vw); }
   #part-groups + p { text-align: left; }
 }
 

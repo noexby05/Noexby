@@ -1,0 +1,197 @@
+// Nexo consulta las mismas fichas, precios y reglas que usa el cotizador.
+const advisorParts = [...pieces.values()].filter(item => ["cpu","board","gpu"].includes(item.key));
+function mentionedProducts(query) {
+  const words = `-${query.replace(/(rtx|gtx|rx)-?(\d{3,4})(ti|xt|super)?/g,(_,series,n,suffix)=>
+    `${series}-${n}${suffix ? "-"+suffix : ""}`)}-`;
+  const matches = [];
+  for (const item of [...computers,...advisorParts]) {
+    let name = slug(item.name);
+    if (item.key==="gpu") name=name.replace(/-\d+-gb$/,"");
+    if (item.key==="cpu") name=name.replace(/^(core-|ryzen-\d-(pro-)?)/,"");
+    const start = words.indexOf("-"+name+"-");
+    if (start<0) continue;
+    if (item.key==="gpu" && /-(?:ti|xt|super)-/.test(words.slice(start+name.length+1,start+name.length+9))) continue;
+    matches.push({item,name,start});
+  }
+  return matches.filter(({item,name}) => {
+    const capacity = words.match(/-(\d+)-?gb-/)?.[1];
+    return item.key!=="gpu" || !capacity || item.name.endsWith(" "+capacity+" GB") ||
+      !matches.some(m=>m.name===name && m.item.name.endsWith(" "+capacity+" GB"));
+  }).sort((a,b)=>a.start-b.start).map(m=>m.item);
+}
+
+function compatibility(items,query) {
+  const cpu=items.find(i=>i.key==="cpu")?.name || items.find(i=>i.parts)?.parts.cpu;
+  const board=items.find(i=>i.key==="board")?.name || items.find(i=>i.parts)?.parts.board;
+  const ram=query.match(/ddr-?([45])/)?.[1];
+  const platformNames=Object.keys(platforms);
+  if (cpu || board) {
+    const fits=platformNames.filter(name=>(!cpu || platforms[name].cpus.includes(cpu)) &&
+      (!board || platforms[name].boards.includes(board)));
+    if (!fits.length || cpu && board && !supportsBoard(cpu,board)) {
+      return `No te recomiendo juntar ${cpu} con ${board}. En el cotizador no forman una combinación compatible. ¿Buscamos otra placa para ese procesador?`;
+    }
+    const memory=[...new Set(fits.map(key=>platforms[key].memory))];
+    if (ram && !memory.includes("DDR"+ram)) return `La plataforma de ${cpu || board} usa ${memory.join(" o ")}. Una memoria DDR${ram} no encaja en esa placa.`;
+    if (cpu && board) return `${cpu} y ${board} coinciden en ${fits[0].replace(/ DDR[45]$/,"")}. La memoria debe ser ${memory.join(" o ")} según la versión de placa. Antes del armado revisamos el modelo exacto y la BIOS.`;
+    const examples=cpu ? platforms[fits[0]].boards.filter(b=>supportsBoard(cpu,b)) : platforms[fits[0]].cpus.filter(c=>supportsBoard(c,board));
+    const options=examples.slice(0,2).join(" o ");
+    return `${cpu || board} usa ${fits[0].replace(/ DDR[45]$/,"")} y admite ${memory.join(" o ")} según la placa. Como punto de partida miraría ${options}. ¿Ya tienes otra pieza que quieras aprovechar?`;
+  }
+  const gpu=items.find(i=>i.key==="gpu");
+  if (gpu) {
+    const example=orders.find(pc=>pc.parts.gpu===gpu.name);
+    const reference=example ? `En ${example.name}, combinamos esa gráfica con una fuente de ${example.parts.psu}. ` : "";
+    return `${reference}Para revisar si la ${gpu.name} encaja en tu PC, ¿qué fuente y case tienes? Hay que comprobar potencia, conectores y espacio disponible.`;
+  }
+  return "Pásame los modelos de tu procesador y placa madre. Por ejemplo: Ryzen 5 5600 y B550M. También puedo revisar qué generación de RAM necesitas.";
+}
+
+function compareAdvice(items) {
+  const [a,b]=items;
+  if (!b) return {message:"¿Qué dos modelos comparamos? Por ejemplo, RX 6600 y RTX 4060."};
+  const gap=priceOf(a)!=null && priceOf(b)!=null ? priceOf(a)-priceOf(b) : null;
+  let answer=gap===null ? `${a.name} y ${b.name}.` : gap===0 ? "Las dos cuestan lo mismo." :
+    `${gap>0 ? b.name : a.name} te ahorra ${money(Math.abs(gap))} frente a ${gap>0 ? a.name : b.name}.`;
+  if (a.parts && b.parts) {
+    const diffs=["cpu","gpu","ram","disk","board"].filter(k=>a.parts[k]!==b.parts[k]);
+    if (diffs.length) answer+=` La diferencia está en ${diffs.slice(0,2).map(k=>`${a.parts[k]} frente a ${b.parts[k]}`).join(" y ")}.`;
+  }
+  const values=items.slice(0,2).map(item=>gpuScores[item.parts?.gpu || item.name]);
+  if (values.every(Boolean)) answer+=` En las pruebas de referencia a 1080p en ultra, sus gráficas promediaron ${values[0][1]} y ${values[1][1]} FPS respectivamente. El resultado depende del juego y de tu equipo.`;
+  else if (a.specs[0] && b.specs[0] && !a.parts && !b.parts) answer+=` ${a.name}: ${a.specs[0][1]}. ${b.name}: ${b.specs[0][1]}.`;
+  return {message:answer,items:[a,b],choices:["La primera","La segunda","Otra consulta"]};
+}
+
+function productAdvice(item,query) {
+  const count=units(item);
+  const part=!item.parts && item.key!=="gpu";
+  const price=part ? tariffs.unit(item.name) : priceOf(item);
+  const info=price==null ? `El precio de ${item.name} está por confirmar.` :
+    `${item.name} sale en ${money(price)}${part ? " dentro del armado" : " sin contar el envío"}.`;
+  const stock=count===0 ? " Está agotado por ahora." : count!=null ? ` Quedan ${count} unidades.` :
+    " Para confirmar disponibilidad te paso con la tienda.";
+  const detail=item.parts ? `Viene con ${item.parts.cpu}, ${item.parts.ram}, ${item.parts.disk} y ${item.parts.gpu}.` :
+    item.key==="gpu" ? `Tiene ${item.specs[1][1]} de memoria de video. Puedes pedirla sola o con una PC.` :
+    item.specs.slice(0,2).map(([key,value])=>`${key}: ${value}`).join(" · ")+".";
+  return {
+    message:info+" "+detail+(part ? " Solo lo ofrecemos como parte de una PC." :
+      /stock|hay|disponib|tien/.test(query) || count===0 ? stock : ""),
+    items:[item],build:Boolean(item.parts),
+    choices:item.key==="gpu" ? ["¿Qué FPS da?","¿Es compatible?","¿Hay stock?"] :
+      item.parts ? ["¿Incluye monitor?","Algo más barato","¿Cómo la compro?"] : ["¿Es compatible?","Armar una PC"]
+  };
+}
+function advisorAnswer(text,state) {
+  const q=slug(text);
+  const says = (message,choices,link) => ({message,choices,link});
+  const matches=mentionedProducts(q);
+  const selection=/^(?:la-|el-)?(?:segund[oa]|opcion-2)$/.test(q) ? 1 :
+    /^(?:la-|el-)?(?:primer[oa]?|opcion-1)$/.test(q) ? 0 : -1;
+  const chosen=matches[0] || state.last?.[selection] || state.subject;
+  const limit=readLimit(text);
+  const related=[...new Set([...matches,chosen,state.subject,...(state.context || [])].filter(Boolean))];
+  if (matches.length) state.context=related.slice(0,3);
+  if (matches.length || selection>=0) state.subject=chosen;
+  const firstName=text.trim().match(/^(?:hola[,! ]+)?(?:me llamo|mi nombre es|soy)\s+([a-záéíóúñ]{2,20})[.! ]*$/i)?.[1];
+  if (firstName) {
+    state.name=firstName[0].toUpperCase()+firstName.slice(1);
+    return says(`¡Mucho gusto, ${state.name}! ¿En qué te puedo ayudar hoy?`);
+  }
+  const hello=/^(hola+|holi|buenas|buenos-dias|buenas-tardes|buenas-noches|que-tal|hey|ola|como-estas)(-nexo|-mano|-bro|-que-tal|-buenas|-como-estas)*$/.test(q);
+  if (hello) return says(chosen ? `¡Hola! ¿Qué te gustaría saber de ${chosen.name}?` :
+    `¡Hola${state.name ? ", "+state.name : ""}! Qué gusto tenerte por aquí. ¿Vienes por tu primera PC o quieres mejorar la que tienes?`);
+  if (/^(tengo-(?:una-)?(?:consulta|duda|pregunta)|ayuda|ayudame|me-ayudas|puedo-preguntar|necesito-ayuda)/.test(q) && q.split("-").length<6)
+    return says("¡Claro! Cuéntame qué necesitas. Si es tu primera PC, basta con decirme para qué la vas a usar.");
+  if (/mi-primera-pc|no-se-por-donde|no-se-de-(?:pc|computadoras)|soy-nuevo/.test(q) && !limit)
+    return says("Vamos paso a paso. Primero dime qué quieres hacer con la PC y después vemos cuánto gastar. ¿Qué vas a usar más?",["Clases y oficina","Juegos","Edición de video"]);
+  if (/^(?:muchas-)?(?:gracias|gracia|genial|bacan|chevere|perfecto|listo|ok|dale|chao|adios)(?:-.*)?$/.test(q) && q.split("-").length<4)
+    return says("¡De nada! Si te quedó alguna duda, aquí estoy. También puedo ayudarte a comparar dos modelos.");
+  if (/quien-eres|eres-(?:un-)?(?:bot|humano|ia)|como-te-llamas|que-puedes-hacer/.test(q))
+    return says("Soy Nexo, el asesor virtual de NOEXBY. Puedo comparar equipos, revisar componentes o armar una propuesta según tu presupuesto. Si prefieres hablar con alguien de la tienda, abajo tienes WhatsApp.");
+  if (/donde-estan|direccion|ubicacion|(?:tienda|local)-fisic|donde-quedan|donde-se-encuentran|horario|a-que-hora|donde-los-encuentro/.test(q))
+    return says(`Nuestra referencia es ${shop.ubicacion || "Callao, Perú"}. Escríbenos por WhatsApp antes de ir para coordinar la atención y la hora.`);
+  if (/whatsapp|telefono|contacto|humano|persona-real|vendedor|numero-de|asesor-real/.test(q))
+    return says("Puedes hablar directamente con NOEXBY por WhatsApp al +51 939 006 588. Toca «Hablar con la tienda» y revisa el mensaje antes de enviarlo.");
+  if (/envios-y-pagos|pagos-y-envios/.test(q)) return says(`${byId("shipping-info").textContent} ${byId("pay-info").textContent}`,["¿Qué garantía tiene?","Consultar por WhatsApp"]);
+  if (/envio|envian|mandan|entrega|provincia|delivery|despacho|recojo/.test(q))
+    return says(shop.envios || "Pásale tu distrito o provincia a la tienda por WhatsApp para confirmar cobertura, costo y fecha de entrega.",["Consultar por WhatsApp","Formas de pago"]);
+  if (/garantia|devolucion|soporte|reclamo/.test(q)) return says(shop.garantia || "La garantía depende de cada pieza. Antes de comprar, pide el plazo y la cobertura por escrito. Si ya compraste, indícanos por WhatsApp el equipo y la fecha para revisar tu caso.");
+  if (/pagar|pagos?|yape|plin|transferencia|cuotas|tarjeta-de-credito/.test(q))
+    return says(shop.pagos.length ? `Puedes pagar con ${shop.pagos.join(", ")}. Confirma los datos con la tienda antes del abono.` : "Coordinamos el pago contigo por WhatsApp. Si prefieres Yape, Plin, tarjeta o transferencia, pregúntanos si está disponible antes de abonar.");
+  if (/promo|regal|teclado|mouse|oferta|descuento/.test(q)) return says("¡Hay un combo de regalo! Cada PC incluye un teclado y un mouse. Si compras solo una gráfica, la promoción no aplica.",["Quiero una PC gamer","Quiero estudiar"]);
+  if (/pdf|descarg|imprimir/.test(q)) return says("En el cotizador, elige una PC y pulsa «Descargar PDF». Para varios equipos, agrégalos al carrito y descarga una sola cotización. Los datos del cliente son opcionales.",null,["#contacto","Ir al cotizador"]);
+  if (/como-(?:la-|lo-|se-|puedo-)?(?:compro|comprar|pido|pedir|cotizo|cotizar)|hacer-(?:un-)?pedido|carrito/.test(q))
+    return says("Añade el equipo al carrito y elige «Enviar pedido por WhatsApp». Ahí confirmamos stock, precio y envío antes de que pagues.",null,chosen?.url ? [chosen.url,"Ver "+chosen.name] : ["#pcs","Ver las PCs"]);
+  if (/compatib|le-hace|funciona-con|sirve-con|soporta|le-entra|que-fuente|cuantos-watts|que-placa|que-memoria|que-ram/.test(q) ||
+      matches.length && state.waitingForParts && ["board","cpu"].includes(chosen.key) && !/precio|cuanto|stock/.test(q)) {
+    state.waitingForParts=true;
+    return says(compatibility(related,q),["Armar una PC","Hablar con un asesor real"],["#contacto/custom","Revisar en el cotizador"]);
+  }
+  state.waitingForParts=false;
+  if (matches.length>1 && matches[0].key===matches[1].key || /compar|diferencia|cual-(?:de-las-dos-)?(?:es-mejor|conviene)|-vs-/.test(q)) {
+    const pair=matches.length>1 ? matches : matches.length && related.length>1 ? related : state.last || [];
+    if (pair.length>1) state.last=pair.slice(0,2);
+    return compareAdvice(pair);
+  }
+  if (/(?:fps|cuadros-por-segundo|rendimiento-en|corre-|me-corre|como-va-en|sirve-para-jugar)/.test(q) && chosen) {
+    const gpu=chosen.parts?.gpu || chosen.name;
+    const scores=gpuScores[gpu];
+    return says(scores ? `Para ${gpu}, Tom’s Hardware obtuvo ${scores[0]} FPS en calidad media y ${scores[1]} en ultra a 1080p, en una prueba de 8 juegos. Es una referencia de la gráfica, no una medición de un juego específico en esa PC.` :
+      `No tengo una prueba verificada para ${gpu}. Cuéntanos qué juego, resolución y calidad quieres para revisar el caso con la tienda.`,
+      ["¿Cuánto cuesta?","¿Hay stock?"],scores ? [chosen.url,"Ver la prueba y su fuente"] : null);
+  }
+  if (chosen?.parts && /(?:incluye|viene-con|trae|tiene)-.*monitor/.test(q))
+    return says(chosen.parts.monitor ? `Sí, incluye ${chosen.parts.monitor}.` : "La torre viene sin monitor. Si quieres, puedo sumarlo al presupuesto.",["Con monitor","Sin monitor"]);
+  if (chosen?.parts && !limit && /(?:con|sin)-monitor/.test(q) && !classify(text)) {
+    const wantsMonitor=q.includes("con-monitor");
+    const monitor=wantsMonitor ? [...pieces.values()].find(p=>p.key==="monitor" && tariffs.unit(p.name)) : null;
+    state.monitor=Boolean(monitor);
+    const price=priceOf(chosen);
+    if (!price || wantsMonitor && !monitor)
+      return says("Tendría que confirmar el precio del conjunto con la tienda. Puedes elegir la pantalla desde el cotizador.",null,["#contacto/"+chosen.id,"Elegir monitor"]);
+    const sum=price+(monitor ? tariffs.unit(monitor.name) : 0);
+    const margin=state.limit && sum>state.limit ? ` Te pasas por ${money(sum-state.limit)}. ¿Miramos una torre más económica?` : "";
+    return {message:monitor ? `Con ${monitor.name} por ${money(tariffs.unit(monitor.name))}, ${chosen.name} queda en ${money(sum)} antes del envío.${margin}` : `Sin monitor, ${chosen.name} sale en ${money(sum)} antes del envío.`,
+      items:[chosen],monitor,build:true,choices:["Algo más barato",monitor ? "Sin monitor" : "Con monitor","¿Cómo la compro?"]};
+  }
+  if (/que-es|para-que-sirve|que-significa/.test(q)) {
+    const explanations=[
+      [/ram|ddr/,"La RAM es la memoria de trabajo. Para estudiar o jugar empezaría con 16 GB. Si editas video o trabajas con proyectos pesados, miraría 32 GB. La placa determina si necesitas DDR4 o DDR5."],
+      [/ssd|nvme|disco/,"El SSD guarda Windows, tus archivos y tus juegos. Un NVMe usa la conexión PCIe. Con varios juegos grandes, escogería 1 TB en vez de 500 GB."],
+      [/grafica|gpu|tarjeta-de-video/,"La gráfica se encarga de dibujar las imágenes. Para documentos suelen bastar los gráficos integrados; para juegos exigentes conviene una dedicada. ¿Qué te gustaría jugar?"],
+      [/procesador|cpu/,"El procesador ejecuta los programas. Para escogerlo importa qué haces con la PC y si necesitas gráficos integrados. ¿La usarás para jugar o para trabajar?"],
+      [/fps/,"Son los cuadros que muestra un juego por segundo. Cuantos más tengas, más fluido se ve el movimiento. Dime qué gráfica estás mirando y reviso si tengo pruebas."]
+    ];
+    const found=explanations.find(([pattern])=>pattern.test(q));
+    if (found) return says(found[1]);
+  }
+  const asksBuild=/(?:^|-)(pc|computadora|torre|compu)-(?:gamer-|gaming-)?(?:con|que-|para)/.test(q);
+  if (chosen && !asksBuild && (matches.length || selection>=0 || !limit && /precio|cuanto-(?:cuesta|vale|sale|esta)|stock|disponib|detalles|especificaciones|que-trae|que-tiene|cuentame-mas/.test(q))) {
+    if (matches.length) state.last=[chosen];
+    return productAdvice(chosen,q);
+  }
+  if (!chosen && !matches.length && !limit && /precio|stock|disponib|cuanto-cuesta/.test(q))
+    return says("¿De qué equipo o tarjeta quieres saber el precio? Dime el modelo, por ejemplo RX 6600 o Gaming 3.");
+  if (/armar-una-pc|personalizar|a-medida|(?:busco|necesito|quiero|comprar)-(?:una-)?(?:computadora|pc|compu|torre)/.test(q) && !limit && !classify(text))
+    return says("Podemos partir de una PC del catálogo o elegir las piezas desde cero. ¿Qué programas o juegos usas y cuánto piensas gastar?",null,["#contacto/custom","Abrir el cotizador"]);
+  if (classify(text) && !limit && !state.limit && !/barat|economic|monitor/.test(q)) {
+    state.intent=classify(text);
+    const purpose={estudio:"una PC para estudiar o trabajar",gaming:"una PC para jugar",rendimiento:"un equipo para edición y diseño",grafica:"la gráfica"}[state.intent];
+    return says(`Perfecto${state.name ? ", "+state.name : ""}. ¿Cuánto te gustaría gastar en ${purpose}?`,["S/ 1500","S/ 2500","S/ 3500","S/ 5000"]);
+  }
+  if (chosen && /monitor|barat|economic|menos-plata/.test(q) && !state.intent) {
+    state.intent=chosen.parts ? chosen.card?.dataset.family || (chosen.use==="Gaming" ? "gaming" : "estudio") : "grafica";
+    state.limit=priceOf(chosen);
+    state.last=[chosen];
+  }
+  if (limit || classify(text) || /presupuesto|monitor|mas-barat|sin-limite|barat|economica|recomiend|mas-potente/.test(q)) {
+    const result=recommend(text,state);
+    if (result.items?.length) {
+      state.subject=result.items[0];
+      state.context=[state.subject];
+    }
+    return result;
+  }
+  return {message:"No quiero adivinar. ¿Puedes darme un poco más de detalle? Si es sobre una pieza, dime el modelo o el uso que le quieres dar.",general:true};
+}
