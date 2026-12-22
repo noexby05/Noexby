@@ -1142,11 +1142,12 @@ feature.addEventListener("touchcancel", () => {
   schedule();
 }, {passive:true});
 
-function bounds() {
-  const step = slides[1].offsetLeft - slides[0].offsetLeft;
-  const max = grid.scrollWidth - grid.clientWidth;
+function bounds(track = grid, stride = 1) {
+  const cards = track.children;
+  const step = cards[stride] ? cards[stride].offsetLeft - cards[0].offsetLeft : 0;
+  const max = track.scrollWidth - track.clientWidth;
   const end = step ? Math.round(max / step) : 0;
-  const index = max - grid.scrollLeft < 2 ? end : Math.round(grid.scrollLeft / step);
+  const index = !step || max - track.scrollLeft < 2 ? end : Math.round(track.scrollLeft / step);
   return {step,max,index,end};
 }
 function updateRail() {
@@ -1156,10 +1157,10 @@ function updateRail() {
   rail.style.width = 100 / (end+1) + "%";
   rail.style.transform = "translateX(" + (index*100) + "%)";
 }
-function advance(direction) {
-  const {index,end,max,step} = bounds();
+function advance(direction, track = grid, stride = 1) {
+  const {index,end,max,step} = bounds(track,stride);
   const next = (index + direction + end + 1) % (end + 1);
-  grid.scrollTo({left: Math.min(next * step,max), behavior: reduced.matches || Math.abs(next-index)>1 ? "instant" : "smooth"});
+  track.scrollTo({left: Math.min(next * step,max), behavior: reduced.matches || Math.abs(next-index)>1 ? "instant" : "smooth"});
 }
 function schedule() {
   clearTimeout(timer);
@@ -1173,13 +1174,15 @@ function schedule() {
     schedule();
   }, onCover ? 3700 : 4200);
 }
+function playbackLabel(button,name,on) {
+  button.classList.toggle("paused", !on);
+  button.title = (on ? "Pausar " : "Reproducir ") + name;
+  button.setAttribute("aria-label", button.title);
+}
 function setPlaying(on) {
   playing = on;
-  for (const [button, name] of [[play,"carrusel"],[coverPlay,"portada"]]) {
-    button.classList.toggle("paused", !on);
-    button.title = (on ? "Pausar " : "Reproducir ") + name;
-    button.setAttribute("aria-label", button.title);
-  }
+  playbackLabel(play,"carrusel",on);
+  playbackLabel(coverPlay,"portada",on);
   schedule();
 }
 function stopSlides() {
@@ -1238,7 +1241,72 @@ function setCarousel(home) {
     grid.scrollLeft = lastSlide * bounds().step;
     updateRail();
   }
+  refreshGPUs();
   schedule();
+}
+
+// Las gráficas avanzan por parejas, incluso cuando se ven cuatro a la vez.
+// Su pausa es independiente de la portada y del carrusel de PCs.
+function setupGPUCarousel(track) {
+  const controls = byId("gpu-controls");
+  const toggle = byId("play-gpu");
+  let auto = !reduced.matches, visible = !("IntersectionObserver" in window);
+  let timeout;
+  function scheduleGPU() {
+    clearTimeout(timeout);
+    if (!visible || !auto || document.hidden || dialog.open || controls.hidden) return;
+    timeout = setTimeout(() => {
+      if (dialog.open || !track.clientWidth) return;
+      advance(1,track,2);
+      scheduleGPU();
+    },4200);
+  }
+  function setAuto(on) {
+    auto = on;
+    playbackLabel(toggle,"gráficas",on);
+    scheduleGPU();
+  }
+  function refresh() {
+    controls.hidden = track.scrollWidth <= track.clientWidth + 1;
+    scheduleGPU();
+  }
+  function browse(direction) {
+    setAuto(false);
+    advance(direction,track,2);
+  }
+  toggle.onclick = () => setAuto(!auto);
+  byId("previous-gpu").onclick = () => browse(-1);
+  byId("next-gpu").onclick = () => browse(1);
+  track.addEventListener("focusin", event => {
+    if (event.target.matches(":focus-visible")) setAuto(false);
+  });
+  track.addEventListener("keydown", event => {
+    if (!["ArrowLeft","ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    setAuto(false);
+    const cards = [...track.children];
+    const dir = event.key === "ArrowLeft" ? -1 : 1;
+    const current = cards.indexOf(event.target.closest("a"));
+    cards[(current+dir+cards.length)%cards.length].focus();
+  });
+  track.addEventListener("touchstart", () => clearTimeout(timeout), {passive:true});
+  for (const event of ["touchend","touchcancel"]) track.addEventListener(event,scheduleGPU,{passive:true});
+  track.addEventListener("wheel", event => {
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) setAuto(false);
+  },{passive:true});
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .4;
+      refresh();
+    }, {threshold:[0,.4]});
+    observer.observe(track);
+  }
+  reduced.addEventListener?.("change", () => setAuto(!reduced.matches));
+  dialog.addEventListener("close",scheduleGPU);
+  document.addEventListener("visibilitychange",scheduleGPU);
+  window.addEventListener("resize",refresh);
+  setAuto(auto);
+  return refresh;
 }
 
 /* COMPRAS */

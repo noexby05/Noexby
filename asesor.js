@@ -121,26 +121,8 @@ function recommend(text, state) {
     ...(state.last.length>1 ? ["Compara las dos"] : []),"Algo más barato", graphicsOnly ? "¿Es compatible?" : monitor ? "Sin monitor" : "¿Y con monitor?"
   ]};
 }
-// Para dudas abiertas solo se utiliza el modelo del dispositivo si ya está
-// disponible. Las cotizaciones y el inventario siempre se resuelven arriba.
-async function localExplanation(text,signal) {
-  if (!window.LanguageModel || !/pc|procesador|placa|ssd|ram|memoria|video|jueg|gpu|pantalla|comput|grafica|monitor|disco|fuente|windows|cpu|laptop|enfriamiento|refrigera|teclado/.test(slug(text))) return "";
-  const options = {
-    expectedInputs:[{type:"text",languages:["es"]}],
-    expectedOutputs:[{type:"text",languages:["es"]}]
-  };
-  let session;
-  try {
-    if (await window.LanguageModel.availability(options)!=="available") return "";
-    session=await window.LanguageModel.create({...options,signal,initialPrompts:[{
-      role:"system",content:"Explica únicamente conceptos generales de hardware de PC en español cercano y claro, en un párrafo de hasta 60 palabras. No inventes datos de la tienda, productos, existencias, costos, enlaces ni valores de rendimiento. Si faltan datos, haz una pregunta breve."
-    }]});
-    const reply=await session.prompt(text,{signal});
-    return reply.length<=650 && !/https?:|S\/|\$|soles|stock|garantía/i.test(reply) ? reply.trim() : "";
-  } catch { return ""; }
-  finally { session?.destroy(); }
-}
-
+// Las respuestas se forman con el catálogo y los textos comerciales de NOEXBY.
+// No se reenvía el historial ni se usa un generador de respuestas libres.
 function createAdvisor() {
   const state = {};
   const panel = element("div","","chat-panel");
@@ -163,13 +145,10 @@ function createAdvisor() {
   function choices(values) {
     examples.replaceChildren(...values.map(value=>action(value,()=>ask(value))));
     const context=state.subject?.name ? " sobre "+state.subject.name : " para elegir un equipo";
-    const amount=state.limit ? " Mi presupuesto es "+money(state.limit)+"." : "";
-    handoff.href=whatsapp+"?text="+encodeURIComponent("Hola NOEXBY, conversé con Nexo y quisiera asesoría"+context+"."+amount);
+    handoff.href=whatsapp+"?text="+encodeURIComponent("Hola NOEXBY, conversé con Nexo y quisiera asesoría"+context+".");
   }
-  let pendingReply;
   function introduction(item,reset) {
     if (reset) {
-      pendingReply?.abort();
       for (const key of Object.keys(state)) delete state[key];
       log.replaceChildren();
       field.value="";
@@ -188,32 +167,17 @@ function createAdvisor() {
       choices(["Estudio S/ 1500","Valorant S/ 2700","Edición S/ 4500","Gráfica S/ 1200","Envíos y pagos"]);
     }
   }
-  const ask = async text => {
+  const ask = text => {
     if (!text.trim()) return;
-    pendingReply?.abort();
-    pendingReply=null;
     if (/^(reiniciar|otra-consulta|empezar-de-nuevo|nueva-consulta)$/.test(slug(text))) {
       introduction(null,true);
       return;
     }
-    const turn = element("p",text,"question");
-    log.append(turn);
     field.value="";
     field.focus();
     const result = advisorAnswer(text,state);
-    const bubble=element("p",result.message);
-    log.append(bubble);
-    if (result.general && window.LanguageModel) {
-      const controller = new AbortController();
-      pendingReply=controller;
-      const timeout=setTimeout(()=>controller.abort(),7000);
-      bubble.textContent="Un momento, estoy revisando tu consulta…";
-      log.scrollTop=log.scrollHeight;
-      const explanation=await localExplanation(text,controller.signal);
-      clearTimeout(timeout);
-      bubble.textContent=explanation || result.message;
-      if (controller!==pendingReply || !turn.parentNode) return;
-    }
+    const turn = element("p",result.private ? "Mensaje privado omitido" : text,"question");
+    log.append(turn,element("p",result.message));
     for (const item of result.items || []) log.append(tile(item));
     if (result.link) log.append(anchor(...result.link,"ai-link"));
     if (result.build) {
@@ -231,7 +195,7 @@ function createAdvisor() {
   form.onsubmit = event => { event.preventDefault(); ask(field.value); };
   const tools=element("div","","chat-tools");
   tools.append(action("Nueva conversación",()=>introduction(null,true)),handoff);
-  panel.append(log,examples,form,tools,element("small","IA local · Precios referenciales en soles, sin envío."));
+  panel.append(log,examples,form,tools,element("small","IA local de NOEXBY · Solo consultas comerciales. Precios sin envío."));
   let previousPage;
   return () => {
     const item=searchIndex.find(row=>row.item.url===location.hash)?.item;

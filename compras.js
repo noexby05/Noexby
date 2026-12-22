@@ -68,10 +68,39 @@ for (const pc of orders) {
   const tag = shop.etiquetas[pc.id];
   if (tag) pc.card.querySelector(".shot").append(element("span",tag,"merit"));
 }
-for (const card of document.querySelectorAll(".gpu-grid a")) {
-  const item = pieces.get(card.hash.split("/")[1]);
-  if (item) card.append(element("b",availability(item),"tile-price"));
+// La vitrina elige la siguiente marca sin retroceder en precio. El catálogo
+// completo sigue disponible en «Ver todas», incluidos los modelos sin tarifa.
+function recommendedGPUs() {
+  const priced = [...pieces.values()]
+    .filter(item => item.key === "gpu" && units(item) !== 0 && priceOf(item) > 0)
+    .sort((a,b) => priceOf(a) - priceOf(b));
+  const picks = [];
+  for (const item of priced) {
+    const amd = item.name.startsWith("RX ");
+    if (amd !== (picks.length % 2 === 0)) continue;
+    if (picks.length && priceOf(item) <= priceOf(picks.at(-1))) continue;
+    picks.push(item);
+  }
+  if (picks.length % 2) picks.pop();
+  return picks;
 }
+function gpuCard(item,index) {
+  const amd = item.name.startsWith("RX ");
+  const card = anchor(item.url,"",amd ? "amd" : "");
+  const alternate = index % 4 >= 2;
+  const photo = amd ? (alternate ? "dark" : "radeon") :
+    item.name === "RTX 3060 12 GB" ? "rtx-3060" : (alternate ? "silver" : "geforce");
+  const image = byId("gpu-photos").content.querySelector(`[data-photo="${photo}"]`).cloneNode();
+  const title = element("h3",item.name.replace(/ \d+ GB$/,""));
+  title.append(element("small",item.specs[1][1]));
+  card.append(image,element("span",amd ? "AMD Radeon" : "NVIDIA GeForce"),title,
+    element("b",availability(item),"tile-price"));
+  return card;
+}
+const gpuList = byId("gpu-list");
+gpuList.append(...recommendedGPUs().map(gpuCard));
+gpuList.closest(".gpu-picks").hidden = !gpuList.childElementCount;
+const refreshGPUs = setupGPUCarousel(gpuList);
 for (const id of ["min-price","max-price","price-sort"]) byId(id).oninput = filterCatalog;
 byId("clear-prices").onclick = () => {
   for (const id of ["min-price","max-price","price-sort"]) byId(id).value = "";

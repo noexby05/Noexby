@@ -87,11 +87,33 @@ function productAdvice(item,query) {
       item.parts ? ["¿Incluye monitor?","Algo más barato","¿Cómo la compro?"] : ["¿Es compatible?","Armar una PC"]
   };
 }
+// Se comprueba antes de interpretar cifras como presupuestos o modelos.
+function privateInquiry(text,q) {
+  const contact = /[^\s@]+@[^\s@]+|\b\d{8,}\b|(?:^|\D)(?:\+?51[ .-]*)?9(?:[ .-]*\d){8}\b/.test(text);
+  const personal = /(?:^|-)(?:dni|ruc-personal|pasaporte|contrasena|clave|apellidos?|edad|cumpleanos|familia|privad[oa]s?|personales?|confidencial(?:es)?|empleados?|propietari[oa]s?|duen[oa]s?|fundador(?:a|es)?|gerente|ceo|titular|owner)(?:-|$)/.test(q);
+  const identity = /(?:mis|tus|sus)-datos|(?:datos|domicilio|telefono|direccion)-(?:de|del)-(?:los-|un-)?(?:clientes?|vendedor|usuario)|quien-esta-detras|como-(?:me-|se-)llama|donde-vive|mi-(?:direccion|domicilio|dni|correo|telefono|celular|whatsapp|numero)|nombre-(?:real|completo)|cuenta-bancaria/.test(q);
+  return contact || personal || identity;
+}
 function advisorAnswer(text,state) {
   let q=slug(text);
+  if (privateInquiry(text,q)) {
+    return {private:true,message:"Por privacidad, no comparto datos personales. Puedo ayudarte con el catálogo, los precios y la atención comercial de NOEXBY.",
+      choices:["Sobre NOEXBY","Ver gráficas","Envíos y pagos"]};
+  }
+  if (/^(?:hola-)?(?:me-llamo-|mi-nombre-es-)/.test(q))
+    return {private:true,message:"¡Mucho gusto! Para ayudarte a elegir una PC solo necesito saber para qué la usarás y tu presupuesto."};
   if (state.offerMonitor && /^(si|claro|dale|por-favor|ok)(-por-favor|-gracias)?$/.test(q)) q="con-monitor";
   state.offerMonitor=false;
   const says = (message,choices,link) => ({message,choices,link});
+  if (/sobre-noexby|quienes-son|que-es-noexby|quien-es-noexby|a-que-se-dedican|datos-de-(?:la-empresa|noexby)|que-venden/.test(q))
+    return says("NOEXBY es una tienda peruana de PCs armadas, equipos a medida y tarjetas gráficas. Te ayudamos a elegir según tus juegos, programas y presupuesto.",
+      ["Quiero una PC","Ver gráficas","Envíos y pagos"],["#nosotros","Conoce NOEXBY"]);
+  if (q==="ver-graficas") {
+    state.intent="grafica";
+    state.gpu=null;
+    return says("Tenemos gráficas AMD Radeon y NVIDIA GeForce. ¿Qué presupuesto tienes en soles?",
+      ["Gráfica S/ 500","Gráfica S/ 1000","Gráfica S/ 1500"],["#componentes/graficas","Ver todas las gráficas"]);
+  }
   const matches=mentionedProducts(q);
   const selection=/^(?:la-|el-)?(?:segund[oa]|opcion-2)$/.test(q) ? 1 :
     /^(?:la-|el-)?(?:primer[oa]?|opcion-1)$/.test(q) ? 0 : -1;
@@ -100,14 +122,9 @@ function advisorAnswer(text,state) {
   const related=[...new Set([...matches,chosen,state.subject,...(state.context || [])].filter(Boolean))];
   if (matches.length) state.context=related.slice(0,3);
   if (matches.length || selection>=0) state.subject=chosen;
-  const firstName=text.trim().match(/^(?:hola[,! ]+)?(?:me llamo|mi nombre es|soy)\s+([a-záéíóúñ]{2,20})[.! ]*$/i)?.[1];
-  if (firstName && !/^(?:soy-)?(?:nuevo|nueva|gamer|estudiante|principiante|diseñador|programador|de)-?$/.test(q)) {
-    state.name=firstName[0].toUpperCase()+firstName.slice(1);
-    return says(`¡Mucho gusto, ${state.name}! ¿En qué te puedo ayudar hoy?`);
-  }
   const hello=/^(hola+|holi|buenas|buenos-dias|buenas-tardes|buenas-noches|que-tal|hey|ola|como-estas)(-nexo|-mano|-bro|-que-tal|-buenas|-como-estas)*$/.test(q);
   if (hello) return says(chosen ? `¡Hola! ¿Qué te gustaría saber de ${chosen.name}?` :
-    `¡Hola${state.name ? ", "+state.name : ""}! Qué gusto tenerte por aquí. ¿Vienes por tu primera PC o quieres mejorar la que tienes?`);
+    "¡Hola! Qué gusto tenerte por aquí. ¿Vienes por tu primera PC o quieres mejorar la que tienes?");
   if (/^(tengo-(?:una-)?(?:consulta|duda|pregunta)|ayuda|ayudame|me-ayudas|puedo-preguntar|necesito-ayuda)/.test(q) && q.split("-").length<6)
     return says("¡Claro! Cuéntame qué necesitas. Si es tu primera PC, basta con decirme para qué la vas a usar.");
   if (/mi-primera-pc|no-se-por-donde|no-se-de-(?:pc|computadoras)|soy-nuevo/.test(q) && !limit)
@@ -119,9 +136,9 @@ function advisorAnswer(text,state) {
   if (/quien-eres|eres-(?:un-)?(?:bot|humano|ia)|como-te-llamas|que-puedes-hacer/.test(q))
     return says("Soy Nexo, el asesor virtual de NOEXBY. Puedo comparar equipos, revisar componentes o armar una propuesta según tu presupuesto. Si prefieres hablar con alguien de la tienda, abajo tienes WhatsApp.");
   if (/donde-estan|direccion|ubicacion|(?:tienda|local)-fisic|donde-quedan|donde-se-encuentran|horario|a-que-hora|donde-los-encuentro/.test(q))
-    return says(`Nuestra referencia es ${shop.ubicacion || "Callao, Perú"}. Escríbenos por WhatsApp antes de ir para coordinar la atención y la hora.`);
+    return says("NOEXBY atiende en Perú. Para coordinar el horario y el punto de entrega, toca «Hablar con la tienda».");
   if (/whatsapp|telefono|contacto|humano|persona-real|vendedor|numero-de|asesor-real/.test(q))
-    return says("Puedes hablar directamente con NOEXBY por WhatsApp al +51 939 006 588. Toca «Hablar con la tienda» y revisa el mensaje antes de enviarlo.");
+    return says("Toca «Hablar con la tienda» para abrir el WhatsApp comercial de NOEXBY. Ahí puedes confirmar precios, stock y entregas.");
   if (/envios-y-pagos|pagos-y-envios/.test(q)) return says(`${byId("shipping-info").textContent} ${byId("pay-info").textContent}`,["¿Qué garantía tiene?","Consultar por WhatsApp"]);
   if (/envio|envian|mandan|entrega|provincia|delivery|despacho|recojo/.test(q))
     return says(shop.envios || "Pásale tu distrito o provincia a la tienda por WhatsApp para confirmar cobertura, costo y fecha de entrega.",["Consultar por WhatsApp","Formas de pago"]);
@@ -198,7 +215,7 @@ function advisorAnswer(text,state) {
     state.intent=family;
     state.gpu=gpu;
     const purpose={estudio:"una PC para estudiar o trabajar",gaming:"una PC para jugar",rendimiento:"un equipo para edición y diseño",grafica:"la gráfica"}[state.intent];
-    return says(`Perfecto${state.name ? ", "+state.name : ""}. ¿Cuánto te gustaría gastar en ${purpose}?`,["S/ 1500","S/ 2500","S/ 3500","S/ 5000"]);
+    return says(`Perfecto. ¿Cuánto te gustaría gastar en ${purpose}?`,["S/ 1500","S/ 2500","S/ 3500","S/ 5000"]);
   }
   if (chosen && /monitor|barat|economic|menos-plata/.test(q) && !state.intent) {
     state.intent=chosen.parts ? chosen.card?.dataset.family || (chosen.use==="Gaming" ? "gaming" : "estudio") : "grafica";
@@ -213,5 +230,6 @@ function advisorAnswer(text,state) {
     }
     return result;
   }
-  return {message:"No quiero adivinar. ¿Puedes darme un poco más de detalle? Si es sobre una pieza, dime el modelo o el uso que le quieres dar.",general:true};
+  return says("Puedo ayudarte con productos y compras en NOEXBY. ¿Quieres revisar un modelo, comparar precios o consultar por un pedido?",
+    ["Sobre NOEXBY","Comparar modelos","Envíos y pagos"]);
 }

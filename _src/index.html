@@ -199,34 +199,25 @@
           <h2 id="gpu-title">Gráficas recomendadas</h2>
           <a href="#componentes/graficas">Ver todas →</a>
         </div>
-        <div class="gpu-grid">
-          <a href="#pieza/gtx-1650-4-gb">
-            <img src="assets/gtx-1650.webp" alt="" loading="lazy">
-            <span>NVIDIA GeForce</span>
-            <h3>GTX 1650 <small>4 GB</small></h3>
-          </a>
-          <a class="amd" href="#pieza/rx-6600-8-gb">
-            <img src="assets/rx-6600.webp" alt="" loading="lazy">
-            <span>AMD Radeon</span>
-            <h3>RX 6600 <small>8 GB</small></h3>
-          </a>
-          <a href="#pieza/rtx-3060-12-gb">
-            <img src="assets/rtx-3060.webp" alt="" loading="lazy">
-            <span>NVIDIA GeForce</span>
-            <h3>RTX 3060 <small>12 GB</small></h3>
-          </a>
-          <a href="#pieza/rtx-5060-ti-16-gb">
-            <img src="assets/graficas.webp" alt="" loading="lazy">
-            <span>NVIDIA GeForce</span>
-            <h3>RTX 5060 Ti <small>16 GB</small></h3>
-          </a>
+        <div id="gpu-controls" class="slider-controls" hidden>
+          <button type="button" id="previous-gpu" aria-label="Gráficas anteriores" aria-controls="gpu-list"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+          <button type="button" id="play-gpu" aria-label="Pausar gráficas" aria-controls="gpu-list"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/><path d="M7 4v16l12-8Z"/></svg></button>
+          <button type="button" id="next-gpu" aria-label="Gráficas siguientes" aria-controls="gpu-list"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
         </div>
-        <p class="hint">Imágenes referenciales. Consulta precio y disponibilidad en cada ficha.</p>
+        <div class="gpu-grid" id="gpu-list" role="region" aria-roledescription="carrusel" aria-labelledby="gpu-title"></div>
+        <template id="gpu-photos">
+          <img src="assets/rx-6600.webp" alt="" loading="lazy" data-photo="radeon">
+          <img src="assets/graficas.webp" alt="" loading="lazy" data-photo="dark">
+          <img src="assets/gtx-1650.webp" alt="" loading="lazy" data-photo="silver">
+          <img src="assets/geforce.webp" alt="" loading="lazy" data-photo="geforce">
+          <img src="assets/rtx-3060.webp" alt="" loading="lazy" data-photo="rtx-3060">
+        </template>
+        <p class="hint">De menor a mayor precio · Imágenes referenciales</p>
       </section>
       <section class="wrap catalog" id="pcs" aria-labelledby="pc-title">
         <div class="section-head">
           <h2 id="pc-title">PCs armadas</h2>
-          <div id="slider-controls" hidden>
+          <div id="slider-controls" class="slider-controls" hidden>
             <button type="button" id="previous-pc" aria-label="PC anterior" aria-controls="equipos"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
             <button type="button" id="play-pcs" aria-label="Pausar carrusel" aria-controls="equipos"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/><path d="M7 4v16l12-8Z"/></svg></button>
             <button type="button" id="next-pc" aria-label="PC siguiente" aria-controls="equipos"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
