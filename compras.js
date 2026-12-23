@@ -3,7 +3,7 @@ const stockCode = item => item.parts ? item.id : item.name.toUpperCase().replace
 const units = item => item.custom ? null : shop.stock[stockCode(item)] ?? null;
 function availability(item) {
   const count = units(item);
-  return money(priceOf(item)) + (count == null ? "" : count ? ` · ${count} disponibles` : " · Agotado");
+  return priceLabel(priceOf(item)) + (count == null ? "" : count ? ` · ${count} disponibles` : " · Agotado");
 }
 function action(text, handler, cls = "") {
   const button = element("button", text, cls);
@@ -54,8 +54,9 @@ function detailPurchase(item, canQuote) {
   area.replaceChildren();
   byId("item-add").hidden = !canQuote;
   if (!canQuote) {
-    if (isExtra(item.key)) area.append(element("strong",money(priceOf(item)),"cash"),
-      element("small","Adicional al precio de la PC · Sujeto a disponibilidad"));
+    area.append(element("strong",priceLabel(priceOf(item)),"cash"),
+      element("small",isExtra(item.key) ? "Adicional al precio de la PC · Sujeto a disponibilidad" :
+        "Precio referencial dentro del armado · Sujeto a confirmación"));
     return;
   }
   area.append(element("strong",availability(item),"cash"),element("small","Referencial · envío por confirmar"));
@@ -112,7 +113,7 @@ const monitors = [...pieces.values()].filter(item=>item.key==="monitor")
 const monitorList=byId("monitor-list");
 function extraCard(item) {
   const card=anchor(item.url,"","extra-card");
-  const image=reference(item.image,true);
+  const image=reference(item.image,true,true);
   const copy=element("div");
   const monitor=item.key==="monitor";
   const [size,rate]=item.name.split(" · ");
@@ -331,7 +332,7 @@ function startAnalytics() {
 }
 byId("privacy").onclick = () => {
   const info = element("div","","cart-panel");
-  info.append(element("p","NOEXBY guarda tu carrito en este navegador. El asesor analiza tus consultas en el dispositivo y el PDF se genera aquí. El carrito no conserva tus notas al recargar."),
+  info.append(element("p","NOEXBY guarda tu carrito en este navegador. Nexo lee el texto de tus imágenes en el dispositivo para buscar productos del catálogo. La foto no se sube ni se guarda en el historial. El PDF se genera aquí. El carrito no conserva tus notas al recargar."),
     element("p","Al abrir WhatsApp, el pedido y los detalles que hayas escrito se transfieren a ese servicio para preparar el mensaje. Evita incluir datos bancarios. GitHub Pages aloja la web y puede registrar datos técnicos de acceso."),
     element("p","Para consultar o solicitar la eliminación de los datos de tu pedido, contacta a NOEXBY al +51 939 006 588."),
     action("Borrar carrito guardado",() => { cart.length=0; updateBasket(); dialog.close(); },"button secondary"));

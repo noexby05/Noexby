@@ -132,7 +132,6 @@ function createAdvisor() {
   const examples = element("div","","suggestions");
   const form = element("form");
   const field = document.createElement("input");
-  field.placeholder = "Ej. Fortnite con 2800 soles";
   field.setAttribute("aria-label","Consulta al asesor");
   field.maxLength=360;
   field.autocomplete="off";
@@ -149,6 +148,7 @@ function createAdvisor() {
   }
   function introduction(item,reset) {
     if (reset) {
+      photo.clear();
       for (const key of Object.keys(state)) delete state[key];
       log.replaceChildren();
       field.value="";
@@ -164,23 +164,37 @@ function createAdvisor() {
         item.key==="gpu" ? ["¿Cuánto cuesta?","¿Qué FPS da?","¿Es compatible?"] :
         item.parts ? ["¿Qué trae?","¿Incluye monitor?","Algo más barato"] : ["¿Es compatible?","¿Qué precio tiene?","Armar una PC"]);
     } else {
-      log.append(element("p","¡Hola! Soy Nexo, el asesor virtual de NOEXBY. ¿Buscas tu primera PC, una mejora para tu equipo o tienes alguna duda sobre la tienda?"));
+      log.append(element("p","¡Hola! Soy Nexo, el asesor de NOEXBY. Dime tu presupuesto o toca «Foto» para buscar modelos en una captura o PCs con colores parecidos."));
       choices(["Estudio S/ 1500","Valorant S/ 2700","Edición S/ 4500","Gráfica S/ 1200","Envíos y pagos"]);
     }
   }
   const ask = text => {
+    if (submit.disabled) return;
+    if (photo.active()) {
+      if (!privateInquiry(text,slug(text)) && !/^(?:hola-)?(?:me-llamo-|mi-nombre-es-)/.test(slug(text))) return photo.send(text);
+      photo.clear();
+    }
     if (!text.trim()) return;
     if (/^(reiniciar|otra-consulta|empezar-de-nuevo|nueva-consulta)$/.test(slug(text))) {
       introduction(null,true);
       return;
     }
     field.value="";
-    field.focus();
-    const result = advisorAnswer(text,state);
+    field.focus({preventScroll:true});
+    reply(text,advisorAnswer(text,state));
+  };
+  function reply(text,result) {
     const turn = element("p",result.private ? "Mensaje privado omitido" : text,"question");
     log.append(turn,element("p",result.message));
     for (const item of result.items || []) log.append(tile(item));
     if (result.link) log.append(anchor(...result.link,"ai-link"));
+    if (result.part) {
+      const use=anchor("#contacto/custom","Usar esta pieza en mi PC →","ai-link");
+      use.onclick=event=>{
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey && !event.button) addToBuild(result.part);
+      };
+      log.append(use);
+    }
     if (result.build) {
       const best = result.items[0];
       const amount=state.limit || "";
@@ -192,11 +206,12 @@ function createAdvisor() {
     }
     choices(result.choices || fallback);
     log.scrollTop=turn.offsetTop;
-  };
+  }
+  const photo=setupPhoto(form,field,submit,examples,state,reply);
   form.onsubmit = event => { event.preventDefault(); ask(field.value); };
   const tools=element("div","","chat-tools");
   tools.append(action("Nueva conversación",()=>introduction(null,true)),handoff);
-  panel.append(log,examples,form,tools,element("small","IA local de NOEXBY · Solo consultas comerciales. Precios sin envío."));
+  panel.append(log,examples,photo.preview,form,tools,element("small","Solo consultas de NOEXBY · La foto se procesa en tu dispositivo. Precios sin envío."));
   let previousPage;
   return () => {
     const item=searchIndex.find(row=>row.item.url===location.hash)?.item;
@@ -207,7 +222,7 @@ function createAdvisor() {
     byId("detail-title").prepend(brandIcon());
     byId("detail-title").append(element("span","Asesor IA"));
     log.scrollTop=log.scrollHeight;
-    field.focus({preventScroll:true});
+    if (!mobile.matches) field.focus({preventScroll:true});
   };
 }
 const openAdvisor=createAdvisor();

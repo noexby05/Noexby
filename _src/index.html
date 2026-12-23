@@ -72,6 +72,7 @@
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></symbol>
     <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="camera" viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4q1 0 1 2v11q0 1-2 1H4q-2 0-2-1V8q0-2 1-2Z"/><circle cx="12" cy="13" r="4"/></symbol>
     <symbol id="compare" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></symbol>
     <symbol id="study" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></symbol>
     <symbol id="game" viewBox="0 0 24 24"><path d="M8 6h8c3 0 4.1 1.5 4.8 4.7l1.2 6c.5 3.2-2.6 4-4.2 2l-2.3-3H8.6l-2.3 3c-1.6 2-4.8 1.2-4.2-2l1.2-6C4 7.5 5.1 6 8 6Z"/><path d="M6 11h4m-2 2V9m7 3h.1M18 10h.1"/></symbol>
@@ -314,7 +315,7 @@
             </div>
             <div class="finder">
               <svg class="icon" aria-hidden="true"><use href="#search"/></svg>
-              <input id="buscar" type="search" aria-label="Buscar procesador, placa, gráfica, monitor, teclado o mouse" placeholder="Buscar pieza, monitor o periférico" autocomplete="off" spellcheck="false" aria-controls="resultados" aria-describedby="sugerencias" maxlength="60">
+              <input id="buscar" type="search" aria-label="Buscar cualquier componente o periférico" placeholder="Buscar pieza, monitor o periférico" autocomplete="off" spellcheck="false" aria-controls="resultados" aria-describedby="sugerencias" maxlength="60">
               <span id="sugerencias" class="sr-only" role="status"></span>
               <div id="resultados" hidden></div>
             </div>
@@ -330,6 +331,9 @@
               </label>
               <label>Memoria RAM
                 <select data-part="ram" aria-describedby="compatibility"></select>
+              </label>
+              <label>Velocidad de RAM
+                <select data-part="speed"></select>
               </label>
               <label>Modelo de RAM
                 <select data-part="ramModel"></select>
@@ -371,6 +375,7 @@
                     <option>650 W 80+ Gold</option>
                     <option>750 W 80+ Gold modular</option>
                     <option>850 W 80+ Gold ATX 3.0</option>
+                    <option>Sin fuente (ya tengo una)</option>
                   </select>
                 </label>
                 <label>Case
@@ -385,23 +390,26 @@
                     <option>3 ventiladores</option>
                     <option>3 ventiladores ARGB</option>
                     <option>4 ventiladores ARGB</option>
+                    <option>Acuario / gamer</option>
                     <option>Vidrio templado lateral, 3 ventiladores</option>
                     <optgroup label="Incluyen fuente">
                       <option>Cerrado con fuente</option>
                       <option>Mesh con fuente</option>
-                      <option>ARGB con fuente</option>
+                    <option value="ARGB con fuente">3 o 4 ventiladores ARGB con fuente</option>
                     </optgroup>
                   </select>
                 </label>
                 <label>Refrigeración
                   <select data-part="cooler">
-                    <option value="">Por recomendar</option>
+                    <option value="">Sin disipador adicional</option>
+                    <option>Disipador stock/básico</option>
+                    <option>Cooler de aire · 4 tubos</option>
+                    <option>Cooler doble torre · 6 tubos</option>
+                    <option>Líquida 240 mm</option>
+                    <option>Líquida 360 mm</option>
                     <option>PCCOOLER RZ400 V2</option>
                     <option>Cooler Master MasterLiquid 240L Core</option>
                   </select>
-                </label>
-                <label>Velocidad de RAM
-                  <select data-part="speed"></select>
                 </label>
               </div>
             </details>

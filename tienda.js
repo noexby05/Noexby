@@ -8,8 +8,8 @@ const tariffs = crearTarifas({...shop.ventas,...shop.perifericos});
 const money = value => value == null ? "A cotizar" : "S/ " + value.toLocaleString("es-PE", {maximumFractionDigits:2});
 const isGear = key => key === "keyboard" || key === "mouse";
 const isExtra = key => key === "monitor" || isGear(key);
-const priceOf = item => item.parts ? tariffs.total(item.parts) :
-  (item.key === "gpu" || isExtra(item.key)) ? tariffs.unit(item.name) : null;
+const priceOf = item => item.parts ? tariffs.total(item.parts) : tariffs.unit(item.name);
+const priceLabel = price => price===0 ? "Incluido" : money(price);
 // Si falta la tarifa de un periférico, conservar el subtotal conocido sin
 // presentar el accesorio como gratuito ni el importe parcial como total.
 function quoteAmounts(lines) {
@@ -134,13 +134,19 @@ function quotePreview(order, detailsOnly) {
   }
   document.getElementById("selected-use").textContent = order.use;
   document.getElementById("selected-name").textContent = order.name;
+  const prices = new Map(tariffs.breakdown(order.parts).map(row=>[
+    partNames[row.key],row.price==null ? null : row.price*(row.qty || 1)
+  ]));
   const rows = specEntries(order).map(([label, value]) => {
     const row = document.createElement("div");
     const term = document.createElement("dt");
     const detail = document.createElement("dd");
     term.textContent = label;
     appendValue(detail, value);
-    if (["Monitor","Teclado","Mouse"].includes(label)) detail.append(" · "+money(tariffs.unit(value)));
+    if (prices.has(label)) {
+      const price=prices.get(label);
+      detail.append(" · "+(value.startsWith("Sin fuente") ? "S/ 0" : priceLabel(price)));
+    }
     row.append(term, detail);
     return row;
   });
@@ -189,6 +195,9 @@ function syncMemory(preferred) {
   const kit = kits.find(item => item.name === ramModel.value);
   if (kit) speed.value = kit.speed;
   speed.disabled = ram.disabled || Boolean(kit);
+  for (const option of speed.options) {
+    if (option.value) option.textContent=option.value+" · "+priceLabel(tariffs.unit(kit?.name || ram.value+" · "+option.value));
+  }
 }
 const graphics = {
   "NVIDIA GeForce GTX": [
@@ -219,21 +228,31 @@ function supportsBoard(cpu, board) {
   return true;
 }
 
+function pricedOption(value,label=value) {
+  const price=tariffs.unit(value);
+  return new Option(price==null ? label : label+" · "+priceLabel(price), value);
+}
 function options(select, items, preferred, alternative = items[0]) {
-  select.replaceChildren(...items.map(item => new Option(item || "Por recomendar", item)));
+  select.replaceChildren(...items.map(item => pricedOption(item,item || "Por recomendar")));
   select.value = items.includes(preferred) ? preferred : alternative;
 }
 options(controls.platform, Object.keys(platforms));
 for (const [brand, cards] of Object.entries(graphics)) {
   const group = document.createElement("optgroup");
   group.label = brand;
-  group.append(...cards.map(card => new Option(card, card)));
+  group.append(...cards.map(card => pricedOption(card)));
   controls.gpu.append(group);
 }
 const internalGPU = new Option(integrated, integrated);
 controls.gpu.prepend(internalGPU, new Option(dedicated, dedicated), new Option(pending, pending));
 
 const psuOptions = [...controls.psu.options].map(option => option.value);
+for (const key of ["disk","case","cooler"]) {
+  for (const option of controls[key].querySelectorAll("option")) {
+    const {value,text}=option;
+    if (value && value!==pending) option.replaceWith(pricedOption(value,text));
+  }
+}
 function syncPower(requested) {
   const bundled = controls.case.value.endsWith("con fuente");
   const choices = controls.gpu.value === "RX 5600 XT 6 GB"
@@ -272,7 +291,8 @@ function syncPlatform(parts) {
   }
   options(controls.ram, capacities.map(item => item + " " + memory), previous + " " + memory, "16 GB " + memory);
   const unit = memory === "DDR4" ? " MHz" : " MT/s";
-  options(controls.speed, ["", ...speeds[memory].map(rate => rate + unit)], parts.speed);
+  const rates=speeds[memory].map(rate=>rate+unit);
+  options(controls.speed, ["", ...rates], parts.speed,parts.speed ? rates[0] : "");
   syncMemory(parts.ramModel);
   const canUseInternal = hasGraphics(cpu) || (cpu === pending && key.startsWith("Ryzen"));
   if (!canUseInternal) internalGPU.remove();
@@ -371,9 +391,16 @@ function clearSearch() {
 }
 function pick(item) {
   const parts = readParts();
-  if (isExtra(item.key)) {
+  if (isExtra(item.key) || ["cooler","psu","case","disk"].includes(item.key)) {
+    if (item.key==="psu") {
+      if (controls.case.value.endsWith("con fuente")) controls.case.value=pending;
+      if (controls.gpu.value==="RX 5600 XT 6 GB" && item.value.startsWith("500 W")) controls.gpu.value=dedicated;
+      syncPower(item.value);
+    }
     const field=controls[item.key];
     field.value = item.value;
+    if (item.key==="case") syncPower(parts.psu);
+    if (field.closest("details")) field.closest("details").open=true;
     recordOrder();
     clearSearch();
     field.focus({preventScroll:true});
@@ -381,7 +408,13 @@ function pick(item) {
     return;
   }
   if (item.platform) controls.platform.value = item.platform;
-  parts[item.key] = item.value;
+  if (item.key==="ram") {
+    parts.ram=item.kit?.ram || item.value;
+    parts.speed=item.kit?.speed || "";
+    parts.ramModel=item.kit?.name || "";
+    controls.platform.value=memoryPlatform(controls.platform.value,parts.ram.slice(-4));
+    if (controls.platform.value!==parts.platform) parts.cpu=parts.board=pending;
+  } else parts[item.key] = item.value;
   if (item.key === "board" && !supportsBoard(parts.cpu, item.value)) {
     parts.cpu = platforms[item.platform].cpus.find(cpu => supportsBoard(cpu, item.value));
   }
@@ -391,24 +424,19 @@ function pick(item) {
   clearSearch();
   controls[item.key].focus({preventScroll:true});
 }
-const normalized = str => str.toLowerCase().replace(/[\s-]/g, "").replace("atackshark","attackshark");
 function findParts() {
-  const query = normalized(search.value).replace(/pantallas?|monitores/, "monitor").replace("monitorde", "monitor");
+  const query = search.value.trim().replace(/pantallas?|monitores/i,"monitor");
   suggestions.replaceChildren();
   suggestions.hidden = !query;
   if (!query) {
     statusText.textContent = "";
     return;
   }
-  const matches = catalog.filter(item => {
-    if (item.key === "monitor") {
-      const term = query.replace(/["″]|pulgadas?|hz/g, "");
-      return term && normalized(item.value.replace("Monitor de ", "Monitor")).replace(/["″·]/g, "").includes(term);
-    }
-    if (isGear(item.key)) return normalized(partNames[item.key]+item.value).includes(query.replace(/^teclados/,"teclado"));
-    return normalized(item.value + (item.platform || "")).includes(query);
-  })
-    .sort((a, b) => Number(normalized(b.value).endsWith(query)) - Number(normalized(a.value).endsWith(query)));
+  const words=searchWords(query);
+  const matches=words.length ? catalog.filter(item=>words.every(word=>item.text.includes(word))) : [];
+  const exact=fold(query);
+  matches.sort((a,b)=>Number(b.alias===exact || fold(b.value)===exact)-Number(a.alias===exact || fold(a.value)===exact) ||
+    Number(b.platform===controls.platform.value)-Number(a.platform===controls.platform.value));
   const count = matches.length;
   statusText.textContent = count === 1 ? "1 resultado" : count + " resultados";
   if (!count) {
@@ -419,7 +447,7 @@ function findParts() {
     const button = document.createElement("button");
     button.type = "button";
     const tag = document.createElement("small");
-    tag.textContent = item.platform || (isExtra(item.key) ? partNames[item.key]+" · "+money(tariffs.unit(item.value)) : "Tarjeta gráfica");
+    tag.textContent = (item.platform || partNames[item.key])+" · "+priceLabel(priceOf(item.piece));
     button.append(item.value, tag);
     button.addEventListener("click", () => pick(item));
     suggestions.append(button);
@@ -636,7 +664,7 @@ function icon(name) {
 }
 const slug = text => text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const fold = text => slug(text).replaceAll("-", "");
+const fold = text => slug(text.replaceAll("×","x")).replaceAll("-", "");
 const groups = {
   graficas: {title: "Tarjetas gráficas", key: "gpu"},
   monitores: {title:"Monitores", key:"monitor", image:"monitor", hint:"22″, 24″ y 27″ · Hasta 144 Hz"},
@@ -647,17 +675,18 @@ const groups = {
   almacenamiento: {title: "Almacenamiento", key: "disk", image: "nvme", hint: "SSD SATA y NVMe"},
   fuentes: {title: "Fuentes de poder", key: "psu", image: "fuente-atx", hint: "De 500 a 850 W"},
   cases: {title: "Cases", key: "case", image: "case-vidrio", hint: "Básicos y con vidrio lateral"},
-  refrigeracion: {title: "Refrigeración", key: "cooler", image: "rz400-v2", hint: "Aire y líquida de 240 mm"}
+  refrigeracion: {title: "Refrigeración", key: "cooler", image: "rz400-v2", hint: "Aire y líquida de 240 o 360 mm"}
 };
 // Miniaturas incluidas en el HTML. La foto grande se carga al abrir una ficha.
 const thumbnails = /* FOTOS_PIEZAS */ {};
 byId("screen-preview").src=thumbnails.monitor;
-function reference(file, full = false) {
+function reference(file, full = false, lazy = !full) {
   const image = new Image();
   image.alt = "";
   image.className = "reference";
   image.decoding = "async";
-  image.loading = full ? "eager" : "lazy";
+  image.loading = lazy ? "lazy" : "eager";
+  if (full && lazy) image.fetchPriority="low";
   const path = "assets/piezas/" + file + ".webp?v=2";
   if (full && thumbnails[file]) image.addEventListener("error", () => { image.src = thumbnails[file]; }, {once:true});
   image.src = full ? path : thumbnails[file] || path;
@@ -728,13 +757,21 @@ function addMemory(name, ram, kit) {
   const specs = [["Capacidad", size], ["Generación", type],
     [kit ? "Velocidad" : "Velocidades a elegir", kit?.speed || speeds[type].join(" / ") + (type === "DDR4" ? " MHz" : " MT/s")],
     ["Formato", "DIMM para PC"]];
-  if (kit) specs.unshift(["Marca", name.split(" ")[0]]);
+  if (kit?.name) specs.unshift(["Marca", name.split(" ")[0]]);
   addPiece("ram", name, specs, (name.startsWith("Kingston") ? "kingston-" : "") + type.toLowerCase(), "La placa y el procesador determinan la velocidad de trabajo de la memoria.", kit);
 }
-for (const kit of memoryKits) addMemory(kit.name, kit.ram, kit);
 for (const type of Object.keys(speeds)) {
-  for (const size of capacities) addMemory(size + " " + type, size + " " + type);
+  for (const size of capacities) {
+    const ram=size+" "+type;
+    for (const rate of speeds[type]) {
+      const speed=rate+(type==="DDR4" ? " MHz" : " MT/s");
+      const name=ram+" · "+speed;
+      if (tariffs.source(name)) addMemory(name,ram,{ram,speed});
+    }
+    addMemory(ram,ram);
+  }
 }
+for (const kit of memoryKits) addMemory(kit.name, kit.ram, kit);
 for (const key of ["disk", "case", "cooler"]) {
   for (const {value} of controls[key].options) {
     if (!value || value === pending) continue;
@@ -745,15 +782,19 @@ for (const key of ["disk", "case", "cooler"]) {
       const plain = value.startsWith("Cerrado");
       const fan = value.match(/(\d) ventilador/);
       addPiece(key, value, [["Panel", value.includes("Vidrio") ? "Vidrio templado lateral" : plain ? "Cerrado" : "Según modelo"],
-        ["Ventiladores", fan?.[1] || "Por confirmar"], ["Fuente", value.endsWith("con fuente") ? "Incluida" : "Se elige aparte"]],
+        ["Ventiladores", fan?.[1] || (value==="ARGB con fuente" ? "3 o 4" : value==="Mesh con fuente" ? "1" : "Por confirmar")], ["Fuente", value.endsWith("con fuente") ? "Incluida" : "Se elige aparte"]],
         plain || value.startsWith("Mesh") ? "case-basico" : "case-vidrio",
         "Revisamos el espacio para la tarjeta gráfica y el sistema de refrigeración de tu PC.");
     } else {
-      const air = value.includes("RZ400");
-      const specs = air ? [["Tipo", "Aire"], ["Ventilador", "1 × 120 mm"], ["Tubos de calor", "4 de 6 mm"], ["Altura", "155 mm"]] :
-        [["Tipo", "Líquida AIO"], ["Radiador", "240 mm"], ["Ventiladores", "2 × 120 mm"]];
-      addPiece(key, value, specs, air ? "rz400-v2" : "liquida-240",
-        air ? "Confirmamos que el disipador entre en el case que elijas." : "El case debe admitir un radiador de 240 mm.");
+      const liquid = /Líquida|MasterLiquid/.test(value);
+      const radiator = value.includes("360") ? "360 mm" : "240 mm";
+      const specs = liquid ? [["Tipo", "Líquida"], ["Radiador",radiator]] : [["Tipo","Aire"]];
+      if (value.includes("MasterLiquid")) specs.push(["Ventiladores", "2 × 120 mm"]);
+      if (value.includes("RZ400")) specs.push(["Ventilador","1 × 120 mm"],["Tubos de calor","4 de 6 mm"],["Altura","155 mm"]);
+      if (value.includes("tubos")) specs.push(["Tubos de calor",value.match(/\d+/)[0]]);
+      addPiece(key, value, specs, liquid ? "liquida-240" : "rz400-v2",
+        liquid ? `El case debe admitir un radiador de ${radiator}.` :
+        "Confirmamos que el disipador sea adecuado para el procesador, el socket y el espacio de tu case.");
     }
   }
 }
@@ -807,7 +848,7 @@ function tile(item) {
     ? [item.parts.cpu, item.parts.ram, item.parts.gpu].filter(Boolean).join(" · ") || item.description
     : item.kind + (item.key === "gpu" ? " · Venta individual" : " · Solo en PC armada");
   copy.append(element("strong", item.name), element("small", sub));
-  if (item.parts || item.key === "gpu" || isExtra(item.key)) copy.append(element("b", availability(item), "tile-price"));
+  copy.append(element("b", availability(item), "tile-price"));
   if (item.photo) {
     const thumb = item.photo.cloneNode();
     thumb.alt = "";
@@ -818,14 +859,31 @@ function tile(item) {
   link.append(copy, icon("out"));
   return link;
 }
+function searchable(item) {
+  const aliases={monitor:"monitores pantallas pulgadas",keyboard:"periféricos teclados",
+    mouse:"periféricos mouse ratón",psu:"fuente psu",gpu:"gpu",cpu:"cpu",cooler:"disipador cooler"};
+  return fold([item.name,item.kind,aliases[item.key],tariffs.source(item.name)].join(" "));
+}
+for (const piece of pieces.values()) {
+  if (["psu","disk","ram","cooler","case"].includes(piece.key)) {
+    catalog.push({key:piece.key,value:piece.name,kit:piece.kit});
+  }
+}
+for (const entry of catalog) {
+  entry.piece=pieces.get(slug(entry.value));
+  entry.text=searchable(entry.piece)+fold(entry.platform || "");
+  entry.alias=fold((tariffs.source(entry.value) || entry.value).replace(/ \d+\/\d+$/,""));
+}
 const searchIndex = [...computers, ...pieces.values()].map(item => ({
-  item, text: fold([item.parts ? "PC" : "", item.name, item.kind, item.key === "monitor" ? "monitores pantallas pulgadas" :
-    isGear(item.key) ? "periféricos "+(item.key==="keyboard" ? "teclados" : "mouse ratón") : "", item.description, ...item.specs.flat()].join(" "))
+  item, text: (item.parts ? "pc" : "")+searchable(item)+fold([item.description,...item.specs.flat()].join(" "))
 }));
+function searchWords(value) {
+  return value.trim().split(/\s+/).map(w=>fold(w).replace(/^atack/,"attack")).filter(Boolean);
+}
 const query = byId("query");
 let groupFilter;
 function findMatches(value, group = null) {
-  const words = value.trim().split(/\s+/).map(w=>fold(w).replace(/^atack/,"attack")).filter(Boolean);
+  const words = searchWords(value);
   const keyboard = words.some(w=>/^teclados?$/.test(w));
   const mouse = words.some(w=>/^(?:mouse|raton)$/.test(w));
   const gearKey = keyboard===mouse ? null : keyboard ? "keyboard" : "mouse";
@@ -837,11 +895,35 @@ function findMatches(value, group = null) {
     (!group || (group.key==="perifericos" ? isGear(item.key) : item.key === group.key)) &&
     (!gearKey || item.key===gearKey) && words.every(word => text.includes(word)));
 }
+const resultCards = new Map();
+let lastList;
 function renderResults() {
   const matches = findMatches(query.value, groupFilter);
   byId("count").textContent = matches.length === 1 ? "1 resultado" : matches.length + " resultados";
   const list = byId("matches");
-  list.replaceChildren(...matches.map(({item}) => tile(item)));
+  if (lastList!==groupFilter) {
+    list.replaceChildren();
+    resultCards.clear();
+    lastList=groupFilter;
+  }
+  const visible=new Set(matches);
+  list.querySelectorAll(":scope > :not(.tile)").forEach(node=>node.remove());
+  // Cada ficha se crea una vez por categoría; filtrar solo cambia su visibilidad.
+  let next=null;
+  for (let i=searchIndex.length-1;i>=0;i--) {
+    const row=searchIndex[i];
+    let card=resultCards.get(row);
+    const hide=!visible.has(row);
+    if (!card && !hide) {
+      card=tile(row.item);
+      resultCards.set(row,card);
+      list.insertBefore(card,next);
+    }
+    if (card) {
+      if (card.hidden!==hide) card.hidden=hide;
+      next=card;
+    }
+  }
   if (!matches.length) {
     list.append(element("p", "Prueba con otro modelo o consulta por la pieza que buscas.", "hint"),
       anchor("#contacto", "Pedir una PC a medida →", "return-link"));
@@ -930,6 +1012,11 @@ query.addEventListener("input", () => {
 
 
 // Una pieza del catálogo se incorpora al borrador personalizado, nunca al modelo fijo.
+function memoryPlatform(current,memory) {
+  if (platforms[current]?.memory===memory) return current;
+  return current.startsWith("Intel LGA 1700") ? "Intel LGA 1700 " + memory :
+    memory === "DDR5" ? "Ryzen AM5" : "Ryzen AM4";
+}
 function addToBuild(item) {
   const base = drafts.get(model.value) || drafts.get("custom");
   const parts = {...(base?.parts || orders[0].parts)};
@@ -940,10 +1027,7 @@ function addToBuild(item) {
     platform = (candidates.find(row => row.platform === current) || candidates[0]).platform;
   } else if (item.key === "ram") {
     const memory = (item.kit?.ram || item.name).slice(-4);
-    if (platforms[current]?.memory !== memory) {
-      platform = current.startsWith("Intel LGA 1700") ? "Intel LGA 1700 " + memory :
-        memory === "DDR5" ? "Ryzen AM5" : "Ryzen AM4";
-    }
+    platform = memoryPlatform(current,memory);
   }
   if (platform !== current) {
     const next = platforms[platform];
@@ -952,7 +1036,7 @@ function addToBuild(item) {
       parts.cpu = pending;
     }
     if (!next.boards.includes(parts.board)) parts.board = pending;
-    parts.speed = parts.ramModel = "";
+    parts.ramModel = "";
   }
   if (item.key === "ram") {
     parts.ram = item.kit?.ram || item.name;
@@ -1088,7 +1172,7 @@ if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6))
     const duration = 13 + i % 12;
     Object.assign(flake.style, {
       left: `${(i * 37) % 100}%`, fontSize: `${12 + i % 13}px`,
-      opacity: .25 + (i % 5) / 10, animationDuration: `${duration}s`,
+      opacity: (.25 + (i % 5) / 10) * (.5 + Math.min(.5,Math.abs((i*37)%100-50)/50)), animationDuration: `${duration}s`,
       animationDelay: `${-duration * ((i * 61) % 100) / 100}s`
     });
     snow.append(flake);
@@ -1210,12 +1294,15 @@ function bounds(track = grid, stride = 1) {
   const index = !step || max - track.scrollLeft < 2 ? end : Math.round(track.scrollLeft / step);
   return {step,max,index,end};
 }
+let railIndex=-1,railEnd=-1;
 function updateRail() {
   if (slider.hidden || !grid.clientWidth) return;
   const {index,end} = bounds();
   lastSlide = index;
-  rail.style.width = 100 / (end+1) + "%";
-  rail.style.transform = "translateX(" + (index*100) + "%)";
+  if (railEnd!==end) rail.style.width = 100 / (end+1) + "%";
+  if (railIndex!==index) rail.style.transform = "translateX(" + (index*100) + "%)";
+  railEnd=end;
+  railIndex=index;
 }
 function advance(direction, track = grid, stride = 1) {
   const {index,end,max,step} = bounds(track,stride);
@@ -1232,7 +1319,7 @@ function schedule() {
     if (onCover) changeFeature(1);
     else advance(1);
     schedule();
-  }, onCover ? 3700 : 4200);
+  }, onCover ? 3700 : 3600);
 }
 function playbackLabel(button,name,on) {
   button.classList.toggle("paused", !on);
@@ -1257,7 +1344,7 @@ grid.addEventListener("wheel", event => {
 }, {passive:true});
 grid.addEventListener("touchstart", () => clearTimeout(timer), {passive:true});
 for (const event of ["touchend","touchcancel"]) grid.addEventListener(event, schedule, {passive:true});
-grid.addEventListener("scroll",updateRail,{passive:true});
+grid.addEventListener("onscrollend" in grid ? "scrollend" : "scroll",updateRail,{passive:true});
 grid.addEventListener("keydown", event => {
   if (slider.hidden || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
   event.preventDefault();
@@ -1319,7 +1406,7 @@ function setupProductCarousel(track,id,label,stride) {
       if (dialog.open || !track.clientWidth) return;
       advance(1,track,stride);
       scheduleNext();
-    },4200);
+    },3600);
   }
   function setAuto(on) {
     auto = on;

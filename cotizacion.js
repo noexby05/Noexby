@@ -302,7 +302,7 @@ function makeQuotePDF(lines,customer) {
       const count=qty*(row.qty || 1);
       const name=row.name || "Por recomendar";
       box(10,y,190,rowHeight,i%2 ? light : white,line);
-      cells([count,categories[row.key],name,series(row.key,name),row.price===0 ? "Incluido" : soles(row.price),
+      cells([count,categories[row.key],name,series(row.key,name),row.price===0 ? (name.startsWith("Sin fuente") ? "No incluida" : "Incluido") : soles(row.price),
         soles(row.price==null ? null : count*row.price)],y,rowHeight);
       y+=rowHeight;
     });

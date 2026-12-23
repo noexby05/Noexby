@@ -116,6 +116,21 @@ dialog.commerce { width:min(560px,94vw); }
 .chat-panel form { display:flex; gap:7px; }
 .chat-panel input { flex:1; min-width:0; }
 .chat-panel form button { border-radius:10px; font-weight:700; color:#111935; background:var(--cyan); padding:0 14px; }
+.chat-panel form .photo-button {
+  display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px;
+  color:var(--cyan); background:#112940; border:1px solid #366284; padding:0 10px;
+}
+.photo-button .icon { width:20px; height:20px; }
+.photo-preview {
+  display:flex; align-items:center; gap:12px; padding:10px; border:1px solid #375777;
+  background:#101f34; border-radius:14px;
+}
+.photo-preview canvas { width:70px; height:70px; object-fit:contain; background:#070b15; border-radius:8px; }
+.photo-preview div { min-width:0; flex:1; }
+.photo-preview select { width:100%; color:#c8f7ff; background:#112940; border:1px solid #426382; padding:6px; border-radius:7px; font-size:16px; }
+.photo-preview small { font-size:12px; margin-top:4px; }
+.photo-preview button { color:#ffb5d1; font-size:14px; min-height:42px; }
+.conversation { overscroll-behavior:contain; }
 @media(max-width:940px) {
   .nav-layout { column-gap:6px; }
   .topbar .chat span { display:none; }
@@ -145,5 +160,18 @@ dialog.commerce { width:min(560px,94vw); }
   .cart-row > div:first-child { grid-row:span 2; }
   .chat-panel,.cart-panel { gap:10px; font-size:15px; }
   .conversation { max-height:37dvh; }
+  .nx-chat #detail-body { padding:0 12px 14px; }
+  .nx-chat .dialog-head { padding:9px 12px; }
+  .chat-panel .suggestions { flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px; scrollbar-width:thin; }
+  .suggestions button { white-space:nowrap; min-height:38px; }
+  .chat-panel form button { padding:0 10px; }
+  .chat-panel form .photo-button { flex-direction:column; gap:1px; padding:0 7px; font-size:11px; }
+  .photo-preview { gap:7px; padding:7px; }
+  .photo-preview canvas { width:48px; height:56px; }
+  .photo-preview select { padding:6px 2px; }
+  .conversation .tile { gap:7px; padding:8px; }
+  .conversation .tile img { width:42px; height:42px; }
+  .chat-panel input { padding-inline:8px; }
+  .chat-panel input::placeholder { font-size:13px; }
   .gpu-grid .tile-price { font-size:14px; }
 }

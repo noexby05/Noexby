@@ -1,7 +1,41 @@
 // Nexo consulta las mismas fichas, precios y reglas que usa el cotizador.
 const advisorParts = [...pieces.values()].filter(item => ["cpu","board","gpu"].includes(item.key) || isGear(item.key));
+// Las variantes sin un código de modelo necesitan capacidad, frecuencia o formato.
+const variants=[...pieces.values()].filter(item=>!advisorParts.includes(item)).map(item=>({
+  item, names:[item.name,tariffs.source(item.name)].filter(Boolean).map(fold)
+}));
+function variantMatches(query) {
+  const text=fold(query);
+  const exact=variants.filter(({item,names})=>names.some(name=>text.includes(name)) &&
+    (item.name!=="Cerrado" || text.includes("case")));
+  if (exact.length) {
+    return exact.filter(({item,names})=>!exact.some(other=>other.item.key===item.key && other.item!==item &&
+      other.names.some(long=>text.includes(long) && names.some(short=>long.length>short.length && long.includes(short)))))
+      .map(row=>row.item);
+  }
+  const cooler=text.match(/(?:liquida|aio|radiador)(240|360)/);
+  const tubes=text.match(/(?:cooler|disipador).*?([46])tubo/);
+  const watts=text.match(/(?:^|\D)(550|600|650|750|850)w/);
+  const ssd=/ssd|nvme/.test(text) && !text.includes("sata") && text.match(/(256gb|500gb|1tb|1tera)/);
+  const ddr=text.match(/ddr([45])/);
+  const speed=text.match(/2400|2666|3000|3200|4800|5600/);
+  const size=text.match(/2x16|2x8|32gb|16gb/);
+  return variants.filter(({item})=>{
+    if (item.key==="psu" && watts) return item.name.startsWith(watts[1]) &&
+      (watts[1]!=="650" || item.name.includes(text.includes("gold") ? "Gold" : "Bronze"));
+    if (item.key==="cooler") return cooler && item.name===`Líquida ${cooler[1]} mm` ||
+      tubes && item.name.includes(tubes[1]+" tubos");
+    if (item.key==="case") return text.includes("acuario") && item.name==="Acuario / gamer";
+    if (item.key==="disk" && ssd) return fold(item.name)==="ssdnvmede"+ssd[1].replace("tera","tb");
+    if (item.key==="ram" && ddr && speed && size && item.kit && !item.kit.name) {
+      const format={"2x16":"32 GB (2×16)","2x8":"16 GB (2×8)","32gb":"32 GB (2×16)","16gb":"16 GB"}[size[0]];
+      return item.kit.ram===`${format} DDR${ddr[1]}` && item.kit.speed.startsWith(speed[0]);
+    }
+    return false;
+  }).map(row=>row.item);
+}
 function mentionedProducts(query) {
-  const words = `-${query.replace(/\b(\d+)-mil\b/g,"$1mil").replace(/(rtx|gtx|rx)-?(\d{3,4})(ti|xt|super)?/g,(_,series,n,suffix)=>
+  const words = `-${query.replace(/\b(\d+)-mil\b/g,"$1mil").replace(/\bi([35])-?(\d{5}f)\b/g,"i$1-$2").replace(/(rtx|gtx|rx)-?(\d{3,4})(ti|xt|super)?/g,(_,series,n,suffix)=>
     `${series}-${n}${suffix ? "-"+suffix : ""}`)}-`;
   const matches = [];
   for (const item of [...computers,...advisorParts]) {
@@ -19,17 +53,18 @@ function mentionedProducts(query) {
     if (item.key==="gpu" && /-(?:ti|xt|super)-/.test(words.slice(start+name.length+1,start+name.length+9))) continue;
     matches.push({item,name,start});
   }
-  return matches.filter(({item,name}) => {
-    const capacity = words.match(/-(\d+)-?gb-/)?.[1];
+  const models=matches.filter(({item,name,start}) => {
+    const capacity = words.slice(start+name.length+1).match(/^-(?:de-)?(\d+)-?gb-/)?.[1];
     return item.key!=="gpu" || !capacity || item.name.endsWith(" "+capacity+" GB") ||
       !matches.some(m=>m.name===name && m.item.name.endsWith(" "+capacity+" GB"));
   }).sort((a,b)=>a.start-b.start).map(m=>m.item);
+  return [...models,...variantMatches(query)];
 }
 
 function compatibility(items,query) {
   const cpu=items.find(i=>i.key==="cpu")?.name || items.find(i=>i.parts)?.parts.cpu;
   const board=items.find(i=>i.key==="board")?.name || items.find(i=>i.parts)?.parts.board;
-  const ram=query.match(/ddr-?([45])/)?.[1];
+  const ram=query.match(/ddr-?([45])/)?.[1] || items.find(i=>i.key==="ram")?.name.match(/DDR([45])/)?.[1];
   const platformNames=Object.keys(platforms);
   if (cpu || board) {
     const fits=platformNames.filter(name=>(!cpu || platforms[name].cpus.includes(cpu)) &&
@@ -72,9 +107,10 @@ function compareAdvice(items) {
 function productAdvice(item,query) {
   const count=units(item);
   const part=!item.parts && item.key!=="gpu";
-  const price=part ? tariffs.unit(item.name) : priceOf(item);
+  const price=priceOf(item);
   const info=price==null ? `El precio de ${item.name} está por confirmar.` :
-    `${item.name} sale en ${money(price)}${part ? " dentro del armado" : " sin contar el envío"}.`;
+    price===0 ? `${item.name} se incluye sin costo adicional si es compatible.` :
+    `${item.name} sale en ${money(price)}${part ? " dentro del armado" : " sin contar el envío"}. Es un precio referencial.`;
   const stock=count===0 ? " Está agotado por ahora." : count!=null ? ` Quedan ${count} unidades.` :
     " Para confirmar disponibilidad te paso con la tienda.";
   const detail=item.parts ? `Viene con ${item.parts.cpu}, ${item.parts.ram}, ${item.parts.disk} y ${item.parts.gpu}.` :
@@ -97,7 +133,7 @@ function privateInquiry(text,q) {
   return contact || personal || identity;
 }
 function advisorAnswer(text,state) {
-  let q=slug(text);
+  let q=slug(text.replaceAll("×","x"));
   if (privateInquiry(text,q)) {
     return {private:true,message:"Por privacidad, no comparto datos personales. Puedo ayudarte con el catálogo, los precios y la atención comercial de NOEXBY.",
       choices:["Sobre NOEXBY","Ver gráficas","Envíos y pagos"]};
@@ -136,7 +172,9 @@ function advisorAnswer(text,state) {
   if (/^(?:muchas-)?(?:gracias|gracia|genial|bacan|chevere|perfecto|listo|ok|dale|chao|adios)(?:-.*)?$/.test(q) && q.split("-").length<4)
     return says("¡De nada! Si te quedó alguna duda, aquí estoy. También puedo ayudarte a comparar dos modelos.");
   if (/quien-eres|eres-(?:un-)?(?:bot|humano|ia)|como-te-llamas|que-puedes-hacer/.test(q))
-    return says("Soy Nexo, el asesor virtual de NOEXBY. Puedo comparar equipos, revisar componentes o armar una propuesta según tu presupuesto. Si prefieres hablar con alguien de la tienda, abajo tienes WhatsApp.");
+    return says("Soy Nexo, el asesor virtual de NOEXBY. Puedo comparar equipos y revisar componentes según tu presupuesto. Usa «Foto» para buscar modelos en una captura o PCs con colores parecidos a tu referencia.");
+  if (/adjuntar|subir-foto|pasar.*foto|enviar.*imagen|foto-de-referencia/.test(q))
+    return says("Toca «Foto» para elegir una captura o tomar una foto. Recorta la etiqueta para que se lea el modelo o elige «PC por colores». Evita incluir datos personales. La imagen se analiza en tu dispositivo.");
   if (/donde-estan|direccion|ubicacion|(?:tienda|local)-fisic|donde-quedan|donde-se-encuentran|horario|a-que-hora|donde-los-encuentro/.test(q))
     return says("NOEXBY atiende en Perú. Para coordinar el horario y el punto de entrega, toca «Hablar con la tienda».");
   if (/whatsapp|telefono|contacto|humano|persona-real|vendedor|numero-de|asesor-real/.test(q))
@@ -162,7 +200,7 @@ function advisorAnswer(text,state) {
     return {message:"Estos son los monitores disponibles para cotizar dentro de tu armado. Elige el tamaño y la frecuencia en «Monitor».",
       items:options,link:["#componentes/monitores","Ver todos los monitores"]};
   }
-  if (/ssd|disco/.test(q) && /nuevo|usado|estado|segunda/.test(q))
+  if (/ssd|disco/.test(q) && /nuevo|usado|estado|segunda/.test(q) && (!matches.length || /usado|estado|segunda/.test(q)))
     return says("Todos los SSD del cotizador son nuevos. Puedes elegir el tipo y la capacidad en Almacenamiento.",null,["#contacto","Ir al cotizador"]);
   if (/pdf|descarg|imprimir/.test(q)) return says("En el cotizador, elige una PC y pulsa «Descargar PDF». Para varios equipos, agrégalos al carrito y descarga una sola cotización. Los datos del cliente son opcionales.",null,["#contacto","Ir al cotizador"]);
   if (/como-(?:la-|lo-|se-|puedo-)?(?:compro|comprar|pido|pedir|cotizo|cotizar)|hacer-(?:un-)?pedido|carrito/.test(q))
