@@ -1845,6 +1845,16 @@ dialog.commerce { width:min(560px,94vw); }
 .photo-preview select { width:100%; color:#c8f7ff; background:#112940; border:1px solid #426382; padding:6px; border-radius:7px; font-size:16px; }
 .photo-preview small { font-size:12px; margin-top:4px; }
 .photo-preview button { color:#ffb5d1; font-size:14px; min-height:42px; }
+.nexo-online { border:1px solid #375777; border-radius:12px; padding:0 10px; background:#101b30; }
+.nexo-online summary { font-size:14px; padding-block:9px; }
+.nexo-online p { font-size:12px; color:#b5c8df; margin-bottom:10px; }
+.chat-panel .nexo-online form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+.nexo-online :is(input,select,button) { width:100%; min-width:0; font-size:16px; min-height:42px; border-radius:8px; }
+.nexo-online select { color:#c7f4ff; background:#0c2439; border:1px solid #375777; padding:6px; }
+.chat-panel .nexo-online .nexo-status { font-size:12px; margin-block:8px; color:#9fe8e3; }
+.conversation .tile:has(.live-stock) { flex-wrap:wrap; }
+.conversation .live-stock { width:100%; font-size:12px; color:#c0d2e9; }
+.nx-chat:has(.nexo-online[open]) .conversation { max-height:22dvh; }
 .conversation { overscroll-behavior:contain; }
 @media(max-width:940px) {
   .nav-layout { column-gap:6px; }
@@ -2780,7 +2790,7 @@ function crearTarifas(ventas) {
 }
 if (typeof module !== "undefined") module.exports = crearTarifas;
 
-const shop = {"ventas":{"H410M":215,"H510M":270,"B460M":355,"B560M":435,"H610M":355,"B660M":605,"B760M":606,"A320M":195,"A520M":200,"B450M":355,"B550M":490,"A620M":250,"B650M":431,"I3-10100F 4/8":200,"I3-12100F 4/8":290,"I3-13100F 4/10":435,"I5-10400F 6/12":300,"I5-11400F 6/12":395,"I5-12400F 6/12":515,"I5-13400F 10/16":780,"I5-14400F 10/16":780,"RYZEN 3 3100 4/8":240,"RYZEN 5 3600 6/12":300,"RYZEN 5 4500 6/12":285,"RYZEN 5 5500 6/12":350,"RYZEN 5 5600 6/12":450,"RYZEN 5 5600X 6/12":505,"RYZEN 7 5700X 8/16":680,"RYZEN 5 8400F 6/12":900,"RYZEN 5 7500F 6/12":980,"RYZEN 5 7600 6/12":970,"RYZEN 5 7600X 6/12":600,"RYZEN 7 7700 8/16":1350,"RYZEN 7 7700X 8/16":1350,"RYZEN 5 4600G 6/12":335,"RYZEN 5 4650G 6/12":390,"RYZEN 5 5600G 6/12":450,"RYZEN 5 5600GT 6/12":391,"RYZEN 7 5700G 8/16":695,"RYZEN 5 8500G 6/12":696,"RYZEN 5 8600G 6/12":696,"RYZEN 7 8700G 8/16":697,"DISIPADOR STOCK/BÁSICO":0,"COOLER AIRE 4TUBO":78,"COOLER DOBLE TORRE 6TUBO":95,"LÍQUIDA 240MM":145,"LÍQUIDA 360MM":215,"DDR4 2X8GB 2400MHZ":300,"DDR4 16GB 2400MHZ":300,"DDR4 2X16GB 2400MHZ":495,"DDR4 2X8GB 2666MHZ":310,"DDR4 16GB 2666MHZ":310,"DDR4 2X16GB 2666MHZ":505,"DDR4 2X8GB 3000MHZ":320,"DDR4 16GB 3000MHZ":320,"DDR4 2X16GB 3000MHZ":515,"DDR4 2X8GB 3200MHZ":330,"DDR4 16GB 3200MHZ":330,"DDR4 2X16GB 3200MHZ":540,"DDR5 2X8GB 4800MHZ":650,"DDR5 16GB 4800MHZ":650,"DDR5 2X16GB 4800MHZ":1180,"DDR5 2X8GB 5600MHZ":700,"DDR5 16GB 5600MHZ":700,"DDR5 2X16GB 5600MHZ":1275,"SSD/NVME 256GB NUEVO":105,"SSD/NVME 500GB NUEVO":125,"SSD/NVME 1 TERA NUEVO":215,"GTX 750 TI 4GB":280,"GTX 970 4GB":290,"GTX 980 4GB":350,"GTX 1050 2GB":275,"GTX 1050 TI 4GB":350,"GTX 1060 6GB":415,"GTX 1070 8GB":520,"GTX 1080 8GB":605,"GTX 1650 4GB":395,"GTX 1650 SUPER 4GB":480,"GTX 1660 6GB":520,"GTX 1660 SUPER 6GB":605,"GTX 1660 TI 6GB":640,"RTX 2060 6GB":780,"RTX 2060 SUPER 8GB":780,"RTX 2070 8GB":1020,"RTX 3050 6GB":720,"RTX 3050 8GB":850,"RTX 3060 12GB":1015,"RTX 3060 TI 8GB":1185,"RTX 3070 8GB":1375,"RTX 3070 TI 8GB":1525,"RTX 4060 8GB":1170,"RTX 4060 TI 8GB":1475,"RTX 4070 12GB":2200,"RTX 5060 8GB":1315,"RTX 5060 TI 8GB":1630,"RTX 5060 TI 16GB":1900,"RX 570 4GB":290,"RX 570 8GB":360,"RX 580 2048SP 8GB":395,"RX 5500 XT 4GB":575,"RX 5500 XT 8GB":500,"RX 5600 XT 6GB":810,"RX 5700 XT 8GB":990,"RX 6600 8GB":950,"RX 6600 XT 8GB":1115,"RX 6650 XT 8GB":1215,"RX 6700 10GB":1430,"RX 6700 XT 12GB":1600,"RX 6750 XT 12GB":1790,"RX 7600 8GB":1190,"RX 7600 XT 16GB":1430,"RX 7700 XT 12GB":2000,"RX 9060 XT 8GB":1700,"RX 9060 XT 16GB":2050,"CASE CERRADO":55,"CASE CERRADO CON FUENTE":56,"CASE 1 FAN MESH":56,"CASE 1 FAN MESH CON FUENTE":56,"CASE 3/4 FANS ARGB CON FUENTE":180,"CASE 3/4 FANS ARGB":210,"CASE ACUARIO / GAMER":210,"550W (80+ BRONZE)":105,"600W (80+ BRONZE)":115,"650W (80+ BRONZE / GOLD)":130,"750W (80+ GOLD / MODULAR)":245,"850W (80+ GOLD / ATX 3.0)":280,"MONITOR 22´ 60/75HZ":160,"MONITOR 24´ 75/100HZ":250,"MONITOR 24´ 120/144HZ":275,"MONITOR 27´ 144HZ":276},"stock":{},"perifericos":{"ATTACK SHARK X6":null,"ATTACK SHARK X11":null,"AULA F87":null,"AJAZZ AK820":null},"etiquetas":{},"pruebas":{},"opiniones":[],"pagos":[],"envios":"","garantia":"","libro":"","analytics":"","ubicacion":"Las Nazarenas de Oquendo, Callao","instagram":"@noexby.pc","facebook":"Noexby PC","tiktok":"","correo":"","validez":7};
+const shop = {"ventas":{"H410M":215,"H510M":270,"B460M":355,"B560M":435,"H610M":355,"B660M":605,"B760M":606,"A320M":195,"A520M":200,"B450M":355,"B550M":490,"A620M":250,"B650M":431,"I3-10100F 4/8":200,"I3-12100F 4/8":290,"I3-13100F 4/10":435,"I5-10400F 6/12":300,"I5-11400F 6/12":395,"I5-12400F 6/12":515,"I5-13400F 10/16":780,"I5-14400F 10/16":780,"RYZEN 3 3100 4/8":240,"RYZEN 5 3600 6/12":300,"RYZEN 5 4500 6/12":285,"RYZEN 5 5500 6/12":350,"RYZEN 5 5600 6/12":450,"RYZEN 5 5600X 6/12":505,"RYZEN 7 5700X 8/16":680,"RYZEN 5 8400F 6/12":900,"RYZEN 5 7500F 6/12":980,"RYZEN 5 7600 6/12":970,"RYZEN 5 7600X 6/12":600,"RYZEN 7 7700 8/16":1350,"RYZEN 7 7700X 8/16":1350,"RYZEN 5 4600G 6/12":335,"RYZEN 5 4650G 6/12":390,"RYZEN 5 5600G 6/12":450,"RYZEN 5 5600GT 6/12":391,"RYZEN 7 5700G 8/16":695,"RYZEN 5 8500G 6/12":696,"RYZEN 5 8600G 6/12":696,"RYZEN 7 8700G 8/16":697,"DISIPADOR STOCK/BÁSICO":0,"COOLER AIRE 4TUBO":78,"COOLER DOBLE TORRE 6TUBO":95,"LÍQUIDA 240MM":145,"LÍQUIDA 360MM":215,"DDR4 2X8GB 2400MHZ":300,"DDR4 16GB 2400MHZ":300,"DDR4 2X16GB 2400MHZ":495,"DDR4 2X8GB 2666MHZ":310,"DDR4 16GB 2666MHZ":310,"DDR4 2X16GB 2666MHZ":505,"DDR4 2X8GB 3000MHZ":320,"DDR4 16GB 3000MHZ":320,"DDR4 2X16GB 3000MHZ":515,"DDR4 2X8GB 3200MHZ":330,"DDR4 16GB 3200MHZ":330,"DDR4 2X16GB 3200MHZ":540,"DDR5 2X8GB 4800MHZ":650,"DDR5 16GB 4800MHZ":650,"DDR5 2X16GB 4800MHZ":1180,"DDR5 2X8GB 5600MHZ":700,"DDR5 16GB 5600MHZ":700,"DDR5 2X16GB 5600MHZ":1275,"SSD/NVME 256GB NUEVO":105,"SSD/NVME 500GB NUEVO":125,"SSD/NVME 1 TERA NUEVO":215,"GTX 750 TI 4GB":280,"GTX 970 4GB":290,"GTX 980 4GB":350,"GTX 1050 2GB":275,"GTX 1050 TI 4GB":350,"GTX 1060 6GB":415,"GTX 1070 8GB":520,"GTX 1080 8GB":605,"GTX 1650 4GB":395,"GTX 1650 SUPER 4GB":480,"GTX 1660 6GB":520,"GTX 1660 SUPER 6GB":605,"GTX 1660 TI 6GB":640,"RTX 2060 6GB":780,"RTX 2060 SUPER 8GB":780,"RTX 2070 8GB":1020,"RTX 3050 6GB":720,"RTX 3050 8GB":850,"RTX 3060 12GB":1015,"RTX 3060 TI 8GB":1185,"RTX 3070 8GB":1375,"RTX 3070 TI 8GB":1525,"RTX 4060 8GB":1170,"RTX 4060 TI 8GB":1475,"RTX 4070 12GB":2200,"RTX 5060 8GB":1315,"RTX 5060 TI 8GB":1630,"RTX 5060 TI 16GB":1900,"RX 570 4GB":290,"RX 570 8GB":360,"RX 580 2048SP 8GB":395,"RX 5500 XT 4GB":575,"RX 5500 XT 8GB":500,"RX 5600 XT 6GB":810,"RX 5700 XT 8GB":990,"RX 6600 8GB":950,"RX 6600 XT 8GB":1115,"RX 6650 XT 8GB":1215,"RX 6700 10GB":1430,"RX 6700 XT 12GB":1600,"RX 6750 XT 12GB":1790,"RX 7600 8GB":1190,"RX 7600 XT 16GB":1430,"RX 7700 XT 12GB":2000,"RX 9060 XT 8GB":1700,"RX 9060 XT 16GB":2050,"CASE CERRADO":55,"CASE CERRADO CON FUENTE":56,"CASE 1 FAN MESH":56,"CASE 1 FAN MESH CON FUENTE":56,"CASE 3/4 FANS ARGB CON FUENTE":180,"CASE 3/4 FANS ARGB":210,"CASE ACUARIO / GAMER":210,"550W (80+ BRONZE)":105,"600W (80+ BRONZE)":115,"650W (80+ BRONZE / GOLD)":130,"750W (80+ GOLD / MODULAR)":245,"850W (80+ GOLD / ATX 3.0)":280,"MONITOR 22´ 60/75HZ":160,"MONITOR 24´ 75/100HZ":250,"MONITOR 24´ 120/144HZ":275,"MONITOR 27´ 144HZ":276},"stock":{},"nexoEndpoint":"https://obviously-municipality-football-surgeon.trycloudflare.com/api/propuesta","perifericos":{"ATTACK SHARK X6":null,"ATTACK SHARK X11":null,"AULA F87":null,"AJAZZ AK820":null},"etiquetas":{},"pruebas":{},"opiniones":[],"pagos":[],"envios":"","garantia":"","libro":"","analytics":"","ubicacion":"Las Nazarenas de Oquendo, Callao","instagram":"@noexby.pc","facebook":"Noexby PC","tiktok":"","correo":"","validez":7};
 "use strict";
 
 // Cada enlace funciona también sin JS. El número de la cabecera es el destino común.
@@ -4573,7 +4583,7 @@ function startAnalytics() {
 }
 byId("privacy").onclick = () => {
   const info = element("div","","cart-panel");
-  info.append(element("p","NOEXBY guarda tu carrito en este navegador. Nexo lee el texto de tus imágenes en el dispositivo para buscar productos del catálogo. La foto no se sube ni se guarda en el historial. El PDF se genera aquí. El carrito no conserva tus notas al recargar."),
+  info.append(element("p","NOEXBY guarda tu carrito en este navegador. Nexo lee tus imágenes y responde el chat local en el dispositivo. La foto no se sube ni se guarda en el historial. Al pulsar «Consultar stock» se envían solo uso, presupuesto y monitor al servicio de NOEXBY mediante Cloudflare y n8n; esos servicios pueden procesar datos técnicos como la IP. El PDF se genera aquí. El carrito no conserva tus notas al recargar."),
     element("p","Al abrir WhatsApp, el pedido y los detalles que hayas escrito se transfieren a ese servicio para preparar el mensaje. Evita incluir datos bancarios. GitHub Pages aloja la web y puede registrar datos técnicos de acceso."),
     element("p","Para consultar o solicitar la eliminación de los datos de tu pedido, contacta a NOEXBY al +51 939 006 588."),
     action("Borrar carrito guardado",() => { cart.length=0; updateBasket(); dialog.close(); },"button secondary"));
@@ -5111,6 +5121,93 @@ function setupPhoto(form,field,submit,examples,state,reply) {
   return {preview,clear,send,active:()=>Boolean(job)};
 }
 
+// Consulta opcional. No enviar el texto del chat, fotos ni datos de contacto.
+function setupOnlineAdvisor(state,reply){
+  const section=element("details","","nexo-online");
+  section.append(element("summary","Consultar inventario en línea"));
+  const info=element("p","Servicio en prueba: consulta los equipos y precios guardados por NOEXBY. Solo se envían uso, presupuesto y monitor. Si no hay conexión, el chat local sigue disponible.");
+  const form=element("form");
+  const use=element("select");
+  use.setAttribute("aria-label","Uso de la PC para consulta en línea");
+  for(const [value,label] of [["gaming","Jugar"],["estudio","Estudiar y trabajar"],["rendimiento","Edición y alto rendimiento"]])use.add(new Option(label,value));
+  const amount=element("input");
+  amount.type="number";amount.min="100";amount.max="100000";amount.step="1";amount.required=true;
+  amount.placeholder="Presupuesto en soles";
+  amount.setAttribute("aria-label","Presupuesto en soles para consulta en línea");
+  const monitor=element("select");
+  monitor.setAttribute("aria-label","Monitor para consulta en línea");
+  monitor.add(new Option("Sin monitor","false"));
+  monitor.add(new Option("Con monitor de 22″","true"));
+  const send=element("button","Consultar stock");
+  send.type="submit";
+  const status=element("small","","nexo-status");
+  status.setAttribute("role","status");
+  form.append(use,amount,monitor,send);
+  section.append(info,form,status);
+  let job;
+  const clear=()=>{
+    job?.abort();job=null;send.disabled=false;status.textContent="";
+  };
+  section.addEventListener("toggle",()=>{
+    if(section.open){
+      if(["gaming","estudio","rendimiento"].includes(state.intent))use.value=state.intent;
+      if(state.limit)amount.value=state.limit;
+      monitor.value=String(Boolean(state.monitor));
+    }
+  });
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    clear();
+    let endpoint;
+    try{
+      endpoint=new URL(shop.nexoEndpoint);
+      if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password||endpoint.pathname!=="/api/propuesta"||endpoint.search||endpoint.hash)throw Error();
+    }catch{
+      status.textContent="La consulta en línea no está configurada. Puedes seguir con Nexo local.";
+      return;
+    }
+    const request={uso:use.value,presupuesto:Number(amount.value),monitor:monitor.value==="true"};
+    if(!Number.isInteger(request.presupuesto)||request.presupuesto<100||request.presupuesto>100000)return;
+    const task=job=new AbortController();
+    const timeout=setTimeout(()=>task.abort(),9000);
+    send.disabled=true;
+    status.textContent="Consultando el inventario de NOEXBY…";
+    try{
+      const response=await fetch(endpoint.href,{method:"POST",mode:"cors",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",
+        headers:{"Content-Type":"application/json"},body:JSON.stringify(request),signal:task.signal});
+      if(!response.ok)throw Error();
+      const raw=await response.text();
+      if(raw.length>32000)throw Error();
+      const data=JSON.parse(raw);
+      if(data.mode!=="prueba-local"||!Array.isArray(data.items)||data.items.length>2)throw Error();
+      const items=data.items.map(row=>({
+        item:orders.find(pc=>pc.id===row.id),price:row.price,stock:row.stock,
+      }));
+      if(items.some(row=>!row.item||!Number.isFinite(row.price)||row.price<=0||row.price>100000||
+        !(row.stock==null||Number.isInteger(row.stock)&&row.stock>0)))throw Error();
+      const screen=data.monitor;
+      if(Boolean(screen)!==request.monitor||screen&&(!Number.isFinite(screen.price)||screen.price<0||screen.price>100000))throw Error();
+      if(items.some(row=>row.price+(screen?.price||0)>request.presupuesto))throw Error();
+      if(job!==task)return;
+      state.intent=request.uso;state.limit=request.presupuesto;state.monitor=request.monitor;state.gpu=null;
+      if(items.length){state.last=state.context=items.map(row=>row.item);state.subject=items[0].item}
+      const message=items.length ? "Consulta de inventario en línea. Estas opciones encajan en tu presupuesto. No reservan stock; confirma el precio final y la entrega." :
+        "No encontré una PC disponible de ese uso dentro del monto. Prueba otro presupuesto o consulta un armado a medida.";
+      reply(`Inventario en línea · ${money(request.presupuesto)}${request.monitor?" con monitor":""}`,
+        {message,items:items.map(row=>row.item),live:items,liveMonitor:screen,
+          choices:["Armar una PC","Envíos y pagos"],link:["#contacto/custom","Preparar mi cotización"]});
+      status.textContent="✓ Inventario consultado ahora. Las fichas de la web pueden reflejar la última publicación.";
+    }catch{
+      if(job===task)status.textContent="Sin conexión al inventario en línea. Puedes seguir usando Nexo local; confirma stock y precios por WhatsApp.";
+    }finally{
+      clearTimeout(timeout);
+      if(job===task){job=null;send.disabled=false}
+    }
+  };
+  dialog.addEventListener("close",()=>{if(!dialog.open)clear()});
+  return {section,clear};
+}
+
 // Clasificador bayesiano local de intención. La recomendación siempre se
 // resuelve contra el catálogo de la tienda, no con precios generados.
 const advisorSamples = {
@@ -5262,6 +5359,7 @@ function createAdvisor() {
   function introduction(item,reset) {
     if (reset) {
       photo.clear();
+      online.clear();
       for (const key of Object.keys(state)) delete state[key];
       log.replaceChildren();
       field.value="";
@@ -5299,7 +5397,18 @@ function createAdvisor() {
   function reply(text,result) {
     const turn = element("p",result.private ? "Mensaje privado omitido" : text,"question");
     log.append(turn,element("p",result.message));
-    for (const item of result.items || []) log.append(tile(item));
+    for (const item of result.items || []) {
+      const card=tile(item);
+      const live=result.live?.find(row=>row.item===item);
+      if(live){
+        const price=card.querySelector(".tile-price");
+        if(price)price.textContent="Precio en línea: "+money(live.price+(result.liveMonitor?.price||0));
+        card.append(element("small",(live.stock==null?"Stock por confirmar":live.stock+" unidades")+
+          (result.liveMonitor?" · Incluye monitor de 22″":"")+
+          " · La ficha usa la última publicación.","live-stock"));
+      }
+      log.append(card);
+    }
     if (result.link) log.append(anchor(...result.link,"ai-link"));
     if (result.part) {
       const use=anchor("#contacto/custom","Usar esta pieza en mi PC →","ai-link");
@@ -5321,10 +5430,11 @@ function createAdvisor() {
     log.scrollTop=turn.offsetTop;
   }
   const photo=setupPhoto(form,field,submit,examples,state,reply);
+  const online=setupOnlineAdvisor(state,reply);
   form.onsubmit = event => { event.preventDefault(); ask(field.value); };
   const tools=element("div","","chat-tools");
   tools.append(action("Nueva conversación",()=>introduction(null,true)),handoff);
-  panel.append(log,examples,photo.preview,form,tools,element("small","Solo consultas de NOEXBY · La foto se procesa en tu dispositivo. Precios sin envío."));
+  panel.append(log,examples,photo.preview,form,online.section,tools,element("small","Solo consultas de NOEXBY · Fotos y chat local en tu dispositivo. Inventario en línea mediante n8n/Cloudflare. Precios sin envío."));
   let previousPage;
   return () => {
     const item=searchIndex.find(row=>row.item.url===location.hash)?.item;

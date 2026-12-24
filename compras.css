@@ -130,6 +130,16 @@ dialog.commerce { width:min(560px,94vw); }
 .photo-preview select { width:100%; color:#c8f7ff; background:#112940; border:1px solid #426382; padding:6px; border-radius:7px; font-size:16px; }
 .photo-preview small { font-size:12px; margin-top:4px; }
 .photo-preview button { color:#ffb5d1; font-size:14px; min-height:42px; }
+.nexo-online { border:1px solid #375777; border-radius:12px; padding:0 10px; background:#101b30; }
+.nexo-online summary { font-size:14px; padding-block:9px; }
+.nexo-online p { font-size:12px; color:#b5c8df; margin-bottom:10px; }
+.chat-panel .nexo-online form { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+.nexo-online :is(input,select,button) { width:100%; min-width:0; font-size:16px; min-height:42px; border-radius:8px; }
+.nexo-online select { color:#c7f4ff; background:#0c2439; border:1px solid #375777; padding:6px; }
+.chat-panel .nexo-online .nexo-status { font-size:12px; margin-block:8px; color:#9fe8e3; }
+.conversation .tile:has(.live-stock) { flex-wrap:wrap; }
+.conversation .live-stock { width:100%; font-size:12px; color:#c0d2e9; }
+.nx-chat:has(.nexo-online[open]) .conversation { max-height:22dvh; }
 .conversation { overscroll-behavior:contain; }
 @media(max-width:940px) {
   .nav-layout { column-gap:6px; }

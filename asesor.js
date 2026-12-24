@@ -149,6 +149,7 @@ function createAdvisor() {
   function introduction(item,reset) {
     if (reset) {
       photo.clear();
+      online.clear();
       for (const key of Object.keys(state)) delete state[key];
       log.replaceChildren();
       field.value="";
@@ -186,7 +187,18 @@ function createAdvisor() {
   function reply(text,result) {
     const turn = element("p",result.private ? "Mensaje privado omitido" : text,"question");
     log.append(turn,element("p",result.message));
-    for (const item of result.items || []) log.append(tile(item));
+    for (const item of result.items || []) {
+      const card=tile(item);
+      const live=result.live?.find(row=>row.item===item);
+      if(live){
+        const price=card.querySelector(".tile-price");
+        if(price)price.textContent="Precio en línea: "+money(live.price+(result.liveMonitor?.price||0));
+        card.append(element("small",(live.stock==null?"Stock por confirmar":live.stock+" unidades")+
+          (result.liveMonitor?" · Incluye monitor de 22″":"")+
+          " · La ficha usa la última publicación.","live-stock"));
+      }
+      log.append(card);
+    }
     if (result.link) log.append(anchor(...result.link,"ai-link"));
     if (result.part) {
       const use=anchor("#contacto/custom","Usar esta pieza en mi PC →","ai-link");
@@ -208,10 +220,11 @@ function createAdvisor() {
     log.scrollTop=turn.offsetTop;
   }
   const photo=setupPhoto(form,field,submit,examples,state,reply);
+  const online=setupOnlineAdvisor(state,reply);
   form.onsubmit = event => { event.preventDefault(); ask(field.value); };
   const tools=element("div","","chat-tools");
   tools.append(action("Nueva conversación",()=>introduction(null,true)),handoff);
-  panel.append(log,examples,photo.preview,form,tools,element("small","Solo consultas de NOEXBY · La foto se procesa en tu dispositivo. Precios sin envío."));
+  panel.append(log,examples,photo.preview,form,online.section,tools,element("small","Solo consultas de NOEXBY · Fotos y chat local en tu dispositivo. Inventario en línea mediante n8n/Cloudflare. Precios sin envío."));
   let previousPage;
   return () => {
     const item=searchIndex.find(row=>row.item.url===location.hash)?.item;

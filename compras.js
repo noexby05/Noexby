@@ -332,7 +332,7 @@ function startAnalytics() {
 }
 byId("privacy").onclick = () => {
   const info = element("div","","cart-panel");
-  info.append(element("p","NOEXBY guarda tu carrito en este navegador. Nexo lee el texto de tus imágenes en el dispositivo para buscar productos del catálogo. La foto no se sube ni se guarda en el historial. El PDF se genera aquí. El carrito no conserva tus notas al recargar."),
+  info.append(element("p","NOEXBY guarda tu carrito en este navegador. Nexo lee tus imágenes y responde el chat local en el dispositivo. La foto no se sube ni se guarda en el historial. Al pulsar «Consultar stock» se envían solo uso, presupuesto y monitor al servicio de NOEXBY mediante Cloudflare y n8n; esos servicios pueden procesar datos técnicos como la IP. El PDF se genera aquí. El carrito no conserva tus notas al recargar."),
     element("p","Al abrir WhatsApp, el pedido y los detalles que hayas escrito se transfieren a ese servicio para preparar el mensaje. Evita incluir datos bancarios. GitHub Pages aloja la web y puede registrar datos técnicos de acceso."),
     element("p","Para consultar o solicitar la eliminación de los datos de tu pedido, contacta a NOEXBY al +51 939 006 588."),
     action("Borrar carrito guardado",() => { cart.length=0; updateBasket(); dialog.close(); },"button secondary"));
