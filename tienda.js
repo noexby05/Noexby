@@ -322,37 +322,66 @@ function recordOrder(detailsOnly = false) {
 
 // Ayuda económica: prueba configuraciones compatibles del inventario de tarifas.
 // No promete stock ni inventa un precio; si el presupuesto no alcanza, informa el mínimo.
+function budgetBuild(amount, extras = {}, gaming = false) {
+  let best, minimum;
+  for (const cpu of platforms["Ryzen AM4"].cpus.filter(hasGraphics))
+  for (const board of ["A520M","B450M","B550M"])
+  for (const ram of ["16 GB (2×8) DDR4","8 GB DDR4"])
+  for (const mhz of speeds.DDR4)
+  for (const disk of ["SSD NVMe de 256 GB","SSD NVMe de 500 GB","SSD NVMe de 1 TB"])
+  for (const box of ["Mesh con fuente","Cerrado con fuente","Mesh de 1 ventilador"]) {
+    if (!supportsBoard(cpu,board)) continue;
+    const bundled = box.endsWith("con fuente");
+    const parts = {platform:"Ryzen AM4",cpu,board,ram,speed:mhz+" MHz",disk,gpu:integrated,
+      case:box,psu:bundled ? "Incluida en el case" : "550 W 80+ Bronze",...extras};
+    const total = tariffs.total(parts);
+    if (!Number.isFinite(total) || tariffs.breakdown(parts).some(row =>
+      !["gpu",...(bundled?["psu"]:[])].includes(row.key) &&
+      (!(row.price>0) || shop.stock[tariffs.source(row.name)]===0))) continue;
+    const score = (ram.startsWith("16") ? 100 : 0) + (mhz-2400)/(gaming?40:100)
+      + (disk.includes("500")?10:disk.includes("1 TB")?14:0)
+      + (/5700/.test(cpu)?18:/5600/.test(cpu)?12:0) + (bundled?0:6);
+    const option = {parts,total,score};
+    if (!minimum || total<minimum.total) minimum=option;
+    if (total<=amount && (!best || score>best.score || score===best.score && total<best.total)) best=option;
+  }
+  return best || minimum;
+}
+
+function budgetSummary({parts:p,total},gaming) {
+  return `${money(total)} sin envío: ${p.cpu} con gráficos integrados, ${p.board}, ${p.ram} a ${p.speed}, ${p.disk}, ${p.case}${p.case.endsWith("con fuente")?"":" y "+p.psu}${p.monitor?" + "+p.monitor:""}. `+
+    (gaming?"Pensada para juegos ligeros. ":"")+"Confirma stock, BIOS y fuente antes de comprar.";
+}
+
 function optimizeBudget() {
   const amount = Number(budget.value);
   const advice = document.getElementById("budget-advice");
-  if (!Number.isFinite(amount) || amount < 100) {
+  if (!budget.validity.valid || !Number.isInteger(amount) || amount < 100) {
     advice.textContent = "Escribe primero un presupuesto válido en soles.";
     return;
   }
-  const cpus = ["Ryzen 3 3100", "Ryzen 5 4600G", "Ryzen 5 5600G", "Ryzen 5 5600GT", "Ryzen 7 5700G"];
-  const candidates = cpus.map(cpu => ({
-    platform: "Ryzen AM4", cpu, board: "B450M", ram: "8 GB DDR4", speed: "2666 MHz",
-    disk: "SSD NVMe de 256 GB", gpu: integrated, case: "Mesh de 1 ventilador", psu: "550 W 80+ Bronze"
-  })).map(parts => ({parts, total: tariffs.total(parts)})).filter(x => x.total != null).sort((a,b) => a.total-b.total);
-  if (!candidates.length) {
+  const current = readParts();
+  const extras = Object.fromEntries(["monitor","keyboard","mouse","cooler"].map(k=>[k,current[k]]));
+  const gaming = usage.value==="Gaming";
+  const chosen = budgetBuild(amount,extras,gaming);
+  if (!chosen) {
     advice.textContent = "No puedo calcular una configuración económica con las tarifas actuales. Consulta un asesor para un armado especial.";
     return;
   }
-  const chosen = candidates.filter(x => x.total <= amount).at(-1) || candidates[0];
-  const parts = chosen.parts;
-  controls.platform.value = parts.platform;
-  syncPlatform(parts);
-  for (const key of ["cpu","board","ram","speed","disk","gpu","case","psu"]) {
-    if (controls[key]) controls[key].value = parts[key];
+  if (chosen.total>amount) {
+    advice.textContent = `Con tus extras, la opción más económica que encontré sale en ${money(chosen.total)}. Faltan ${money(chosen.total-amount)}. Conservé tu selección.`;
+    return;
   }
-  syncMemory("");
-  syncPower(parts.psu);
-  recordOrder();
-  if (chosen.total <= amount) {
-    advice.textContent = "Ajusté a " + money(chosen.total) + ": 8 GB de RAM, gráficos integrados y Ryzen de entrada. Puedes subir la RAM o añadir gráfica después.";
-  } else {
-    advice.textContent = "Con las tarifas actuales, la configuración compatible más económica parte de " + money(chosen.total) + ". No voy a inventar una PC de S/ " + amount + ".";
+  const price = tariffs.total(current);
+  if (price>0 && price<=amount && !current.psu.startsWith("Sin fuente")) {
+    advice.textContent=`Tu selección ya entra en el presupuesto: ${money(price)} sin envío.`;
+    return;
   }
+  model.value="custom";
+  drafts.set("custom",{parts:chosen.parts,amount:budget.value,use:usage.value,notes:notes.value});
+  history.replaceState(history.state,"","#contacto/custom");
+  loadDraft();
+  advice.textContent = "Opción básica por "+budgetSummary(chosen,gaming);
 }
 
 document.getElementById("optimize-budget")?.addEventListener("click", optimizeBudget);
@@ -517,6 +546,7 @@ finder.addEventListener("keydown", e => {
 quote.action = whatsapp;
 quote.hidden = false;
 quote.addEventListener("input", e => {
+  document.getElementById("budget-advice").textContent="";
   if (e.target === budget || e.target === notes) recordOrder(true);
 });
 quote.addEventListener("change", e => {

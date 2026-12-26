@@ -96,6 +96,16 @@ function recommend(text, state) {
   const options = suitable.filter(it => (!state.limit || priceOf(it)+extra <= state.limit) &&
     (!downgrade || priceOf(it)<priceOf(previous)));
   if (!options.length) {
+    if (state.limit && !state.gpu && !graphicsOnly && state.intent!=="rendimiento" && (!state.monitor || monitor)) {
+      const plan=budgetBuild(state.limit,monitor?{monitor:monitor.name}:{},state.intent==="gaming");
+      if (plan && (!downgrade || plan.total<priceOf(previous)+extra)) {
+        const gap=plan.total-state.limit;
+        state.last=[]; state.subject=null; state.context=[];
+        return {message:(gap>0?`Faltan ${money(gap)} para la opción básica de `:"Para ahorrar en la gráfica, te propongo un armado de ")+
+          budgetSummary(plan,state.intent==="gaming"),plan:{parts:plan.parts,amount:state.limit,use:kind},
+          choices:[state.monitor?"Sin monitor":"¿Y con monitor?","Armar una PC"]};
+      }
+    }
     const min = suitable.sort((a,b) => priceOf(a)-priceOf(b))[0];
     if (min && cheaper && min===previous) return {message:`${min.name} ya es la opción más económica de esa categoría. ¿Quieres que veamos un armado a medida?`,link:["#contacto/custom","Armar mi PC"]};
     return {message: min ? `No tengo una opción${budgetText} para ese uso. La más económica sale en ${money(priceOf(min)+extra)}${monitor ? " con monitor" : ""}. ¿Ajustamos el presupuesto?`
@@ -200,6 +210,14 @@ function createAdvisor() {
       log.append(card);
     }
     if (result.link) log.append(anchor(...result.link,"ai-link"));
+    if (result.plan) {
+      const open=anchor("#contacto/custom","Personalizar este armado →","ai-link");
+      open.onclick=()=>{
+        drafts.set("custom",result.plan);
+        if (location.hash==="#contacto/custom") { model.value="custom"; loadDraft(); }
+      };
+      log.append(open);
+    }
     if (result.part) {
       const use=anchor("#contacto/custom","Usar esta pieza en mi PC →","ai-link");
       use.onclick=event=>{
