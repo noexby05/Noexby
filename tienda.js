@@ -319,6 +319,43 @@ function recordOrder(detailsOnly = false) {
   drafts.set(model.value, draft);
   quotePreview(draft, detailsOnly);
 }
+
+// Ayuda económica: prueba configuraciones compatibles del inventario de tarifas.
+// No promete stock ni inventa un precio; si el presupuesto no alcanza, informa el mínimo.
+function optimizeBudget() {
+  const amount = Number(budget.value);
+  const advice = document.getElementById("budget-advice");
+  if (!Number.isFinite(amount) || amount < 100) {
+    advice.textContent = "Escribe primero un presupuesto válido en soles.";
+    return;
+  }
+  const cpus = ["Ryzen 3 3100", "Ryzen 5 4600G", "Ryzen 5 5600G", "Ryzen 5 5600GT", "Ryzen 7 5700G"];
+  const candidates = cpus.map(cpu => ({
+    platform: "Ryzen AM4", cpu, board: "B450M", ram: "8 GB DDR4", speed: "2666 MHz",
+    disk: "SSD NVMe de 256 GB", gpu: integrated, case: "Mesh de 1 ventilador", psu: "550 W 80+ Bronze"
+  })).map(parts => ({parts, total: tariffs.total(parts)})).filter(x => x.total != null).sort((a,b) => a.total-b.total);
+  if (!candidates.length) {
+    advice.textContent = "No puedo calcular una configuración económica con las tarifas actuales. Consulta un asesor para un armado especial.";
+    return;
+  }
+  const chosen = candidates.filter(x => x.total <= amount).at(-1) || candidates[0];
+  const parts = chosen.parts;
+  controls.platform.value = parts.platform;
+  syncPlatform(parts);
+  for (const key of ["cpu","board","ram","speed","disk","gpu","case","psu"]) {
+    if (controls[key]) controls[key].value = parts[key];
+  }
+  syncMemory("");
+  syncPower(parts.psu);
+  recordOrder();
+  if (chosen.total <= amount) {
+    advice.textContent = "Ajusté a " + money(chosen.total) + ": 8 GB de RAM, gráficos integrados y Ryzen de entrada. Puedes subir la RAM o añadir gráfica después.";
+  } else {
+    advice.textContent = "Con las tarifas actuales, la configuración compatible más económica parte de " + money(chosen.total) + ". No voy a inventar una PC de S/ " + amount + ".";
+  }
+}
+
+document.getElementById("optimize-budget")?.addEventListener("click", optimizeBudget);
 function loadDraft() {
   clearSearch();
   const saved = drafts.get(model.value);

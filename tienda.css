@@ -1696,7 +1696,8 @@ footer .foot-grid { display:grid; grid-template-columns: 1.55fr 1fr 1fr; gap:28p
   text-shadow:0 0 12px #33d6ff55;
 }
 .topbar .brand .cap {
-  width:46%; height:auto; left:42%; top:-24%; transform:rotate(12deg);
+  width:25% !important; height:auto; left:38% !important; top:-7% !important;
+  transform:rotate(12deg) scale(.78) !important; transform-origin:50% 80%;
   filter:drop-shadow(0 2px 3px #0008);
 }
 #shop-search {
@@ -1719,7 +1720,7 @@ footer .foot-grid { display:grid; grid-template-columns: 1.55fr 1fr 1fr; gap:28p
 @media(max-width:760px) {
   .topbar .brand { --name:clamp(130px,39vw,172px); gap:7px; }
   .brand-art { width:calc(var(--name) * .33); }
-  .topbar .brand .cap { width:44%; left:44%; top:-14%; }
+  .topbar .brand .cap { width:25% !important; left:38% !important; top:-7% !important; }
   .brand-tag { font-size:clamp(7px,2.1vw,9.5px); letter-spacing:.18em; }
   .search-mark { width:18px; height:18px; margin-left:14px; }
   #shop-query { padding:0 8px 0 9px; }
