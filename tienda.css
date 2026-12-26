@@ -1827,3 +1827,8 @@ footer .foot-grid { display:grid; grid-template-columns: 1.55fr 1fr 1fr; gap:28p
   .topic-state { display:none; }
   .pixel-prompt { font-size:11px; }
 }
+
+/* Gorrito navide?o solo sobre el ?cono XY, nunca sobre el texto NOEXBY. */
+.topbar .brand { position:relative; }
+.topbar .brand .cap { display:none; position:absolute; z-index:4; pointer-events:none; width:24% !important; height:auto; left:8% !important; top:-8% !important; transform:rotate(10deg) !important; transform-origin:50% 80%; filter:drop-shadow(0 2px 2px #0009); }
+.december .topbar .brand .cap { display:block; }
