@@ -18,7 +18,6 @@ function image(path) {
       "assets/pc-noexby.webp": [1120, 76],
       "assets/noexby.png": [192, 95],
       "assets/noexby-avatar.webp": [160, 90],
-      "assets/noexby-titular.webp": [720, 82],
       "assets/graficas.webp": [400, 77],
       "assets/fuente.webp": [400, 77]
     }[path] || [448, 76];
