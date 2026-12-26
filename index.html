@@ -1713,9 +1713,6 @@ footer .foot-grid { display:grid; grid-template-columns: 1.55fr 1fr 1fr; gap:28p
 }
 @media(max-width:390px) { footer .foot-grid { grid-template-columns:1fr; } }
 
-.topbar .brand .cap {
-  width:calc(var(--name) * .21); height:auto; left:-3%; top:-15%; transform:rotate(-9deg);
-}
 @media(max-width:970px) {
 }
 
@@ -1745,11 +1742,6 @@ footer .foot-grid { display:grid; grid-template-columns: 1.55fr 1fr 1fr; gap:28p
   font-size:clamp(8px,calc(var(--name) * .056),11px); line-height:1.15; letter-spacing:.22em; white-space:nowrap;
   text-shadow:0 0 12px #33d6ff55;
 }
-.topbar .brand .cap {
-  width:25% !important; height:auto; left:38% !important; top:-7% !important;
-  transform:rotate(12deg) scale(.78) !important; transform-origin:50% 80%;
-  filter:drop-shadow(0 2px 3px #0008);
-}
 #shop-search {
   height:50px; border:1px solid transparent; border-radius:26px;
   background:linear-gradient(90deg,#070f20f2,#081426f2) padding-box,linear-gradient(105deg,#8f7bff7a,#3dd7ff80,#58f2c47a) border-box;
@@ -1770,7 +1762,6 @@ footer .foot-grid { display:grid; grid-template-columns: 1.55fr 1fr 1fr; gap:28p
 @media(max-width:760px) {
   .topbar .brand { --name:clamp(130px,39vw,172px); gap:7px; }
   .brand-art { width:calc(var(--name) * .33); }
-  .topbar .brand .cap { width:25% !important; left:38% !important; top:-7% !important; }
   .brand-tag { font-size:clamp(7px,2.1vw,9.5px); letter-spacing:.18em; }
   .search-mark { width:18px; height:18px; margin-left:14px; }
   #shop-query { padding:0 8px 0 9px; }
