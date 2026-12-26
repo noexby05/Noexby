@@ -102,16 +102,25 @@
       </svg>
     </div>
     <div class="wrap nav-layout">
-      <a class="brand" href="#inicio" aria-label="NOEXBY, inicio"><img src="assets/noexby.png" alt="" width="192" height="160"><svg class="winter cap" viewBox="0 0 48 34" aria-hidden="true">
-          <defs><linearGradient id="cap-ink" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#5831d9"/><stop offset=".6" stop-color="#9652ff"/><stop offset="1" stop-color="#49c7ff"/></linearGradient></defs>
-          <path fill="url(#cap-ink)" d="M5 28Q8 4 23 3Q36 2 44 20L18 27L20 12Q12 15 8 29Z"/>
-          <path fill="#5426af" d="M19 13L25 9L21 20L16 24Z"/>
-          <path d="M18 23Q30 15 43 17" stroke="#e5faff" stroke-width="8" stroke-linecap="round"/>
-          <circle cx="6" cy="28" r="5" fill="white"/>
-        </svg>
-        <span class="wordmark"><svg viewBox="0 0 151 32" aria-hidden="true"><use href="#marca"/></svg><span>Tech &amp; Performance</span></span></a>
+      <a class="brand" href="#inicio" aria-label="NOEXBY, inicio">
+        <span class="brand-art">
+          <img src="assets/noexby-avatar.webp" alt="" width="256" height="256">
+          <svg class="winter cap" viewBox="0 0 48 34" aria-hidden="true">
+            <defs><linearGradient id="cap-ink" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#c81e2b"/><stop offset=".55" stop-color="#ff3b3b"/><stop offset="1" stop-color="#ff7a6b"/></linearGradient></defs>
+            <path fill="url(#cap-ink)" d="M5 28Q8 4 23 3Q36 2 44 20L18 27L20 12Q12 15 8 29Z"/>
+            <path fill="#a51522" d="M19 13L25 9L21 20L16 24Z"/>
+            <path d="M18 23Q30 15 43 17" stroke="#fff8f0" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="6" cy="28" r="5" fill="#fff8f0"/>
+          </svg>
+        </span>
+        <span class="brand-type">
+          <span class="wordmark"><svg viewBox="0 0 151 32" aria-hidden="true"><use href="#marca"/></svg></span>
+          <span class="brand-tag">Tech &amp; Performance</span>
+        </span>
+      </a>
       <form id="shop-search" role="search" aria-label="Buscar en NOEXBY" action="#busqueda" autocomplete="off" hidden>
-          <input id="shop-query" type="search" aria-label="Busca PCs, componentes, monitores y periféricos" aria-controls="quick-results" placeholder="Buscar PCs y componentes" enterkeyhint="search" spellcheck="false" maxlength="100">
+        <svg class="search-mark icon" aria-hidden="true"><use href="#search"/></svg>
+        <input id="shop-query" type="search" aria-label="Busca PCs, componentes, monitores y periféricos" aria-controls="quick-results" placeholder="Buscar PC, RTX, monitor…" enterkeyhint="search" spellcheck="false" maxlength="100">
         <button type="submit" class="lookup" aria-label="Buscar en el catálogo"><svg class="icon" aria-hidden="true"><use href="#search"/></svg></button>
         <div id="quick-results" hidden></div>
         <span class="sr-only" id="quick-count" role="status"></span>
@@ -137,6 +146,7 @@
         <a href="#componentes">Componentes</a>
         <a href="#componentes/monitores" class="nav-monitors">Monitores</a>
         <a href="#componentes/perifericos" class="nav-gear">Periféricos</a>
+        <a href="#titular" class="nav-titular">Titular</a>
         <a href="#nosotros">Nosotros</a>
       </nav>
     </div>
@@ -557,6 +567,44 @@
         <div><dt>Empatía</dt><dd>Escuchamos lo que necesitas para estudiar, trabajar o jugar y buscamos una opción que puedas pagar.</dd></div>
       </dl>
     </section>
+
+    <section id="titular" class="titular" aria-labelledby="titular-title">
+      <div class="wrap titular-grid">
+        <div class="titular-art">
+          <div class="pixel-frame">
+            <div class="pixel-bar" aria-hidden="true"><i></i><i></i><i></i><span>NOEXBY · ARCADE</span></div>
+            <div class="titular-mascot">
+              <img src="assets/noexby-titular.webp" alt="Personaje de NOEXBY con capucha negra, lentes de sol y lupa; logotipo Más allá del titular" width="900" height="900" loading="lazy">
+              <svg class="winter yt-cap" viewBox="0 0 38 28" aria-hidden="true" shape-rendering="crispEdges">
+                <path fill="#ff3b3b" d="M10 16h8v4h-8zM12 12h8v4h-8zM16 8h8v4h-8zM20 4h10v4H20z"/>
+                <path fill="#a51522" d="M16 14h4v2h-4zM20 10h4v2h-4zM24 6h4v2h-4z"/>
+                <path fill="#fff8f0" d="M5 20h26v4H5zM7 24h22v2H7z"/>
+                <path fill="#fff8f0" d="M29 2h6v6h-6zM31 0h2v2h-2zM27 4h2v2h-2zM35 4h2v2h-2zM31 8h2v2h-2z"/>
+              </svg>
+            </div>
+            <p class="pixel-prompt" aria-hidden="true"><span>PRESS START</span><b>▮▮▮▯▯▯</b></p>
+          </div>
+        </div>
+        <div class="titular-copy">
+          <span class="pixel-kicker"><i aria-hidden="true">▶</i> Canal de YouTube · Nuevo episodio</span>
+          <h2 id="titular-title">Más allá del <span>titular</span></h2>
+          <p class="titular-lead">Un espacio para mirar lo que hay detrás de la noticia. Abrimos el canal con <strong>cobro de cupos</strong> y seguimos con más temas que vale la pena entender con calma.</p>
+          <ol class="titular-topics">
+            <li class="topic on">
+              <span class="topic-num">01</span>
+              <div><strong>Cobro de cupos</strong><small>El primer tema del canal, explicado sin rodeos.</small></div>
+              <span class="topic-state">PRÓXIMO</span>
+            </li>
+            <li class="topic">
+              <span class="topic-num">02</span>
+              <div><strong>Y mucho más…</strong><small>Actualidad, historias y datos para leer entre líneas.</small></div>
+              <span class="topic-state">EN COLA</span>
+            </li>
+          </ol>
+          <p class="titular-note"><span class="pixel-dot" aria-hidden="true"></span>Más episodios en camino. El canal se estrena pronto.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <section class="store-help wrap" aria-label="Información de compra">
@@ -580,6 +628,7 @@
         <a href="#componentes/graficas">Tarjetas gráficas</a>
         <a href="#componentes/monitores">Monitores</a>
         <a href="#componentes/perifericos">Teclados y mouse</a>
+        <a href="#titular">Más allá del titular</a>
         <a href="#nosotros">Sobre NOEXBY</a>
         <button type="button" id="privacy">Privacidad y datos</button>
         <button type="button" id="claims">Reclamos y atención</button>

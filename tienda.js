@@ -938,7 +938,10 @@ const quickCompare = byId("quick-compare");
 shopSearch.hidden = false;
 quickCompare.hidden = typeof dialog.showModal !== "function";
 quickCompare.addEventListener("click", compareModels);
-if (new Date().getMonth() === 11) topbar.classList.add("december");
+if (new Date().getMonth() === 11) {
+  topbar.classList.add("december");
+  document.body.classList.add("december");
+}
 
 function closeQuickSearch() {
   quickResults.hidden = true;
